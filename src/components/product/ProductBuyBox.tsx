@@ -130,27 +130,6 @@ export default function ProductBuyBox({ product }: { product: Product }) {
       </div>
 
       {/* CTA buttons */}
-      {product.supplier === 'amazon' ? (
-        <div className="flex flex-col gap-3">
-          {product.affiliate_url && (
-            <a
-              href={product.affiliate_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block w-full rounded-xl overflow-hidden"
-            >
-              <img src="/amazon-btn-es.jpg" alt="Comprar en Amazon" style={{ width: '100%', height: 52, objectFit: 'contain', objectPosition: 'center', borderRadius: 10, display: 'block' }} />
-            </a>
-          )}
-          <button
-            onClick={handleAddToCart}
-            disabled={!inStock}
-            className="w-full py-3.5 px-4 border-2 border-brand-black text-brand-black font-semibold rounded-xl hover:bg-brand-black hover:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed text-sm"
-          >
-            + Agregar al carrito (La Tienda)
-          </button>
-        </div>
-      ) : (
       <div className="flex gap-3">
         <button
           onClick={handleAddToCart}
@@ -167,7 +146,6 @@ export default function ProductBuyBox({ product }: { product: Product }) {
           {usePreventa ? `Reservar por $${(product.price_usd * product.preventa_percent / 100).toFixed(2)} →` : 'Comprar ahora →'}
         </button>
       </div>
-      )}
 
       {/* Security badges */}
       <div className="mt-4 flex items-center gap-4 text-xs text-gray-400">

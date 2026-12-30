@@ -1,5 +1,7 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import ProductPageClient from './product/ProductPageClient';
+import type { Product } from '@/types';
 import Link from "next/link";
 import {ProductLabels,delivery} from './ProductLabels';
 import type { Book } from "@/modules/catalog/store";
@@ -28,7 +30,32 @@ export default function ShopPage({ initial }: { initial: Book[] }) {
   const [g, setG] = useState(0);
   const [usd, setUsd] = useState(false);
   const [bag, setBag] = useState(false);
+  const [detail,setDetail]=useState<Product|null>(null);
+  const [opening,setOpening]=useState('');
+  const [error,setError]=useState('');
+  useEffect(()=>{
+    const change=()=>{setOpening(location.hash.startsWith('#edicion-')?location.hash.slice(9):'');setDetail(null);setBag(false);setError('')};
+    change();
+    window.addEventListener('hashchange',change);
+    return ()=>window.removeEventListener('hashchange',change);
+  },[]);
   const [books, setBooks] = useState(initial);
+  const selected=books.find(b=>b.slug===opening);
+  useEffect(()=>{
+    if(!opening)return;
+    if(!selected){setError('Vuelve a buscar esta edición en el catálogo.');return}
+    const controller=new AbortController();
+    fetch('/api/products/'+encodeURIComponent(selected.id),{signal:controller.signal,cache:'no-store'})
+      .then(r=>r.json()).then(({data})=>{
+        if(!data||data.status!=='published'||data.migration_choice==='skip')throw Error();
+        if(!controller.signal.aborted)setDetail(data);
+      }).catch(()=>{if(!controller.signal.aborted)setError('No se pudo abrir esta edición.')});
+    return ()=>controller.abort();
+  },[opening,selected]);
+  function back(){
+    window.history.replaceState(window.history.state,'',location.pathname+location.search);
+    setOpening('');setDetail(null);setBag(false);setError('');
+  }
   const [term, setTerm] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [busy, setBusy] = useState(false);
@@ -112,7 +139,11 @@ export default function ShopPage({ initial }: { initial: Book[] }) {
           </button>
         </div>
       </header>
-      <main>
+      {opening&&!bag&&(detail&&selected?<ProductPageClient key={detail.id} product={detail} preview={{usd,back,add:qty=>{
+        addItem({...selected,price_cop:detail.price_cop,price_usd:detail.price_usd,image_url:detail.images?.[0]?.url||selected.image},qty);
+        setBag(true);
+      }}}/>:<div role="status"><p>{error||'Abriendo edición…'}</p><button onClick={back}>← Volver a resultados</button></div>)}
+      <main style={opening&&!bag?{display:'none'}:undefined}>
         <aside>
           <div className="j-row">
             <strong>
@@ -122,7 +153,7 @@ export default function ShopPage({ initial }: { initial: Book[] }) {
               <button
                 disabled={busy}
                 onClick={() => {
-                  setMessages([]);
+                  back();setMessages([]);
                   setTerm("");
                   setBooks(initial);
                   setBag(false);
@@ -180,7 +211,7 @@ export default function ShopPage({ initial }: { initial: Book[] }) {
                   ? "Tu selección"
                   : "En el catálogo"}
             </h2>
-            {bag && <button onClick={() => setBag(false)}>← Productos</button>}
+            {bag && <button onClick={() => setBag(false)}>{opening?"← Edición":"← Productos"}</button>}
           </div>
           <div ref={results} className={"j-results " + (bag ? "" : "j-books")}>
             {bag
@@ -215,11 +246,11 @@ export default function ShopPage({ initial }: { initial: Book[] }) {
                 ))
               : books.map((b) => (
                   <section key={b.id}>
-                    <Cover src={b.image} title={b.title} />
+                    {b.image&&<a className="j-cover-link" href={'#edicion-'+b.slug} aria-label={'Ver '+b.title}><Cover src={b.image} title={b.title}/></a>}
                     <div>
                       <b>{b.publisher}</b>
                       <h3>
-                        <Link target="_blank" href={"/producto/" + b.slug}>{b.title}</Link>
+                        <a href={'#edicion-'+b.slug}>{b.title}</a>
                       </h3>
                       <ProductLabels item={b}/><small>{delivery(b)}</small>
                       <div className="j-row">

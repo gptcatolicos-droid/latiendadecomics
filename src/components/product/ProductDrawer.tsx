@@ -21,8 +21,6 @@ export default function ProductDrawer({ product, onClose }: { product: any; onCl
   const isAmazon = product.supplier === 'amazon' || (product.supplier_url || '').includes('amazon.com');
   const priceUSD = Number(product.price_usd);
   const priceCOP = product.price_cop ? Number(product.price_cop) : Math.round(priceUSD * 4100);
-  // Use ONLY the affiliate_url entered by admin — never auto-generate tags
-  const affiliateUrl = product.affiliate_url || product.supplier_url || '';
 
   async function askProduct() {
     if (!chatInput.trim() || chatLoading) return;
@@ -101,13 +99,6 @@ export default function ProductDrawer({ product, onClose }: { product: any; onCl
           </div>
 
           {/* CTAs */}
-          {isAmazon && affiliateUrl ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
-              <a href={affiliateUrl} target="_blank" rel="noopener noreferrer" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>
-                <img src="/amazon-btn.png" alt="Comprar en Amazon" style={{ height: 52, margin: '0 auto', objectFit: 'contain' }} />
-              </a>
-            </div>
-          ) : (
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
                 <span style={{ fontSize: 12, fontWeight: 600, color: '#888', textTransform: 'uppercase', letterSpacing: '.05em' }}>Cantidad</span>
@@ -130,7 +121,6 @@ export default function ProductDrawer({ product, onClose }: { product: any; onCl
                 <span>🔒 Pago seguro</span><span>🏦 MercadoPago</span><span>📦 Envío garantizado</span>
               </div>
             </>
-          )}
 
           {/* Claude chat */}
           <div style={{ background: '#F7F7F7', border: '1px solid #E8E8E8', borderRadius: 12, overflow: 'hidden' }}>

@@ -1,0 +1,57 @@
+.jarvis a.j-cover-link {display:grid;place-items:center;width:30%;max-width:180px;max-height:100%}
+.jarvis .j-cover-link .j-cover {width:100%;max-height:min(285px,32dvh)}
+.jarvis .j-books a {color:inherit}
+.jarvis .j-books a:hover {color:var(--r)}
+.jarvis .edition aside,.jarvis .edition article {min-width:0}
+.jarvis .edition aside h2 {margin:30px 0 4px;font-size:clamp(38px,4.1vw,62px);line-height:1;letter-spacing:-.06em}
+.jarvis .edition aside a {color:inherit;font-weight:700;font-size:13px}
+.jarvis .edition .j-feed {padding-bottom:24px}
+.jarvis .edition p {line-height:1.65}
+.jarvis .edition article {overflow:auto;padding-bottom:20px}
+.edition-grid {display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);align-items:center;gap:clamp(15px,2vw,36px);margin-block:auto;padding:15px 0}
+.edition-info:only-child {grid-column:1/-1}
+.jarvis .edition h1 {font-size:clamp(22px,2.1vw,36px);letter-spacing:-.045em;line-height:1.12;margin:12px 0;overflow-wrap:anywhere}
+.jarvis .edition-gallery button {padding:0;border:0;border-radius:0;background:none}
+.jarvis .edition-zoom {width:100%;cursor:zoom-in}
+.edition-zoom img {width:100%;max-height:62dvh;object-fit:contain;display:block;filter:drop-shadow(0 10px 10px #0002)}
+.edition-thumbs {display:flex;gap:8px;margin:18px 0 0;justify-content:center}
+.edition-thumbs button {max-width:18%}
+.edition-thumbs img {width:42px;max-width:100%;aspect-ratio:2/3;object-fit:cover;display:block}
+.edition-thumbs button[aria-pressed=true] {outline:2px solid var(--r);outline-offset:2px}
+.edition dialog {margin:auto;border:0;padding:0;background:transparent;max-height:96dvh}
+.edition dialog::backdrop {background:#111e}
+.edition dialog img {display:block;max-height:93dvh;max-width:92vw}
+.jarvis .edition dialog button {position:fixed;top:18px;right:18px;background:white;padding:12px 18px;border-radius:24px}
+.edition-price {font-size:clamp(21px,2vw,32px);font-weight:700;letter-spacing:-.04em;margin:20px 0 5px}
+.edition-price s,.edition-info small,.edition-delivery,.edition-info label {font-size:13px;line-height:1.5;color:#54545b;letter-spacing:normal}
+.edition-price s {display:block;font-weight:400}
+.edition-info select {max-width:100%}
+.edition-actions {display:flex;flex-wrap:wrap;gap:10px;margin:22px 0}
+.jarvis .edition-qty {display:flex;align-items:center;border:1px solid #ddd;border-radius:40px;font-size:14px;font-weight:700}
+.jarvis .edition-qty button {border:none;padding:12px}
+.jarvis .edition button:disabled {opacity:.45;cursor:default}
+.edition-actions .j-add {flex:1;min-width:max-content}
+.edition-actions .edition-cart {width:100%}
+.jarvis .edition article .product-media-showcase {display:block}
+@media(max-width:1000px) and (min-width:801px){
+ .edition-grid {grid-template-columns:1fr;align-items:start;margin:0}
+ .edition-zoom img {max-height:32dvh}
+}
+@media(max-width:800px){
+ .jarvis header .edition-home {position:static;margin:0}
+ .jarvis .edition aside h2 {display:none}
+ .jarvis .edition article {order:-1;height:auto;max-height:46%;flex:none;padding:4px 0 12px;border:0;border-bottom:1px solid #eee}
+ .jarvis .edition .j-feed {padding-bottom:0}
+ .jarvis .edition .j-feed p:first-child b {display:none}
+ .jarvis .edition .j-row {padding-top:12px}
+ .jarvis .edition .j-row i {width:32px;height:32px;font-size:19px}
+ .edition-grid {grid-template-columns:minmax(0,34fr) minmax(0,66fr);gap:14px;padding:10px 0}
+ .edition-zoom img {max-height:27dvh}
+ .jarvis .edition h1 {font-size:clamp(17px,4.6vw,24px);margin:6px 0}
+ .jarvis .edition-info p,.edition-info small,.edition-delivery {font-size:12px;margin:4px 0}
+ .edition-actions {margin:10px 0 0;gap:6px}
+ .jarvis .edition-actions button {padding:9px}
+ .jarvis .edition-actions .j-add {min-width:95px}
+ .edition-price {margin:7px 0 3px;font-size:20px}
+ .jarvis .edition form {flex:none}
+}

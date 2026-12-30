@@ -427,9 +427,6 @@ function ProductDetail({ product: p, onClose, whatsapp }: { product: Product; on
   const cop = p.price_cop || Math.round(p.price_usd * 4100);
   const oldCop = p.price_old_cop;
   const discountPct = oldCop && cop < oldCop ? Math.round((1 - cop/oldCop) * 100) : null;
-  // Use ONLY the affiliate_url entered by admin — never auto-generate tags
-  const affiliateUrl = p.affiliate_url || p.supplier_url || '';
-
   const allImages = p.images?.length ? p.images : (p.image ? [{ url: p.image }] : []);
   const currentImg = allImages[activeImg]?.url || p.image;
 
@@ -508,34 +505,7 @@ function ProductDetail({ product: p, onClose, whatsapp }: { product: Product; on
       {p.description && <p style={{ fontSize: 13, color: '#555', lineHeight: 1.6, marginBottom: 14 }}>{p.description.slice(0, 300)}{p.description.length > 300 ? '...' : ''}</p>}
 
       {/* CTAs */}
-      {p.preventa_enabled && p.slug ? <a href={'/producto/'+p.slug} style={{display:'block',padding:14,background:'#c00',borderRadius:12,color:'white',textAlign:'center'}}>Ver preventa</a> : isAmazon ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
-          {/* Row: Amazon btn + Ver producto */}
-          <div style={{ display: 'flex', gap: 8 }}>
-            {affiliateUrl && (
-              <a href={affiliateUrl} target="_blank" rel="noopener noreferrer" style={{ flex: 1, textDecoration: 'none' }}>
-                <img src="/amazon-btn-es.jpg" alt="Comprar en Amazon" style={{ width: '100%', height: 44, objectFit: 'contain', objectPosition: 'center', borderRadius: 10, display: 'block' }} />
-              </a>
-            )}
-            {p.slug && (
-              <a href={`/producto/${p.slug}`} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#CC0000', color: 'white', borderRadius: 10, padding: '0 16px', textDecoration: 'none', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap', height: 44, flexShrink: affiliateUrl ? 0 : undefined, flex: affiliateUrl ? undefined : 1 }}>
-                Ver producto →
-              </a>
-            )}
-          </div>
-          {/* Add to our cart row */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{ display: 'inline-flex', border: '1.5px solid #e0e0e0', borderRadius: 8, overflow: 'hidden' }}>
-              <button onClick={() => setQty(q => Math.max(1,q-1))} style={{ width: 32, height: 32, background: '#fff', border: 'none', fontSize: 16, cursor: 'pointer' }}>−</button>
-              <span style={{ width: 36, textAlign: 'center', fontSize: 14, fontWeight: 700, lineHeight: '32px' }}>{qty}</span>
-              <button onClick={() => setQty(q => q+1)} style={{ width: 32, height: 32, background: '#fff', border: 'none', fontSize: 16, cursor: 'pointer' }}>+</button>
-            </div>
-            <button onClick={handleBuyNow} style={{ flex: 1, padding: '8px 0', background: '#0D0D0D', border: 'none', color: 'white', fontSize: 13, fontWeight: 700, borderRadius: 8, cursor: 'pointer', fontFamily: 'inherit' }}>
-              Comprar en La Tienda →
-            </button>
-          </div>
-        </div>
-      ) : (
+      {p.preventa_enabled && p.slug ? <a href={'/producto/'+p.slug} style={{display:'block',padding:14,background:'#c00',borderRadius:12,color:'white',textAlign:'center'}}>Ver preventa</a> : (
         <>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
             <span style={{ fontSize: 12, color: '#888', fontWeight: 600, textTransform: 'uppercase' }}>Cantidad</span>
