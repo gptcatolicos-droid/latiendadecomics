@@ -189,75 +189,110 @@
     font-size: 12px;
     padding: 9px 12px;
   }
+  /* The page is the scroll container. Products grow with their text. */
+  .jarvis {
+    height: auto;
+    min-height: 100svh;
+  }
   .jarvis main {
     display: flex;
     flex-direction: column;
   }
-  .jarvis aside {
-    display: contents;
-  }
-  .jarvis aside > .j-row {
-    padding-top: 10px;
-  }
-  .jarvis form {
-    order: 5;
-    margin: 8px 0 max(10px, env(safe-area-inset-bottom));
-    padding: 5px 6px 5px 13px;
+  .jarvis aside, .jarvis article {
+    padding: 14px 0;
+    min-width: 0;
+    border: 0;
   }
   .jarvis article {
-    border: 0;
     border-top: 1px solid #eee;
-    height: 42%;
-    padding: 10px 0 0;
   }
-  .jarvis article:has(footer) {
-    height: 54%;
+  .jarvis .j-cart-open article {order:-1}
+  .jarvis #cart-jarvis {border-top:1px solid #eee}
+  .jarvis #cart-jarvis .j-feed, .jarvis .edition .j-feed {max-height:none}
+
+  .jarvis aside i {
+    width: 30px;
+    height: 30px;
+    font-size: 18px;
   }
   .jarvis h1 {
-    font-size: 34px;
-    margin-top: 14px;
+    font-size: clamp(28px, 8vw, 36px);
+    margin: 12px 0 0;
   }
   .jarvis h2 {
-    font-size: 18px;
+    font-size: 19px;
+  }
+  .jarvis form {
+    margin: 14px 0 0;
+    padding: 4px 5px 4px 14px;
+    gap: 5px;
+    flex: none;
+  }
+  .jarvis form button {
+    flex: none;
+    padding: 0;
+    font-size: 21px;
+  }
+  .jarvis input::placeholder {
+    font-size: 14px;
+  }
+  .jarvis .j-feed {
+    flex: none;
+    max-height: 45svh;
+    padding: 0;
   }
   .jarvis p {
     font-size: 14px;
-    margin: 8px 0;
+    margin: 10px 0;
   }
-  .jarvis .j-books {
-    display: flex;
-    scroll-snap-type: x mandatory;
-    gap: 14px;
-  }
-  .jarvis .j-books section {
-    scroll-snap-align: start;
+  .jarvis .j-results {
+    overflow: visible;
     flex: none;
-    width: 94%;
+    padding: 0;
   }
   .jarvis section {
-    gap: 12px;
-    padding: 8px 0;
+    align-items: flex-start;
+    gap: clamp(12px, 4vw, 20px);
+    padding: 18px 0;
+  }
+  .jarvis .j-results a.j-cover-link, .jarvis .j-results section > .j-cover {
+    width: 33%;
+    flex: none;
+    max-width: 155px;
+  }
+  .jarvis .j-results .j-cover-link .j-cover {
+    max-height: none;
+    aspect-ratio: 2 / 3;
+    object-position: top;
   }
   .jarvis h3 {
-    font-size: 16px;
-    margin-bottom: 8px;
+    font-size: clamp(16px, 4.4vw, 21px);
+    line-height: 1.2;
+    margin: 0 0 6px;
   }
-  .jarvis .j-cover {
-    max-height: 100%;
+  .jarvis section b {
+    overflow-wrap: anywhere;
+    margin-bottom: 5px;
+  }
+  .jarvis section small {
+    font-size: 12px;
+    color: #555;
+  }
+  .jarvis .j-books .j-row {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .jarvis .j-books strong {
+    font-size: 17px;
+    overflow-wrap: anywhere;
+  }
+  .jarvis .j-add, .jarvis .j-cart-open section button {
+    min-height: 44px;
+    font-size: 13px;
   }
   .jarvis footer {
-    padding: 6px 0;
-  }
-}
-@media (max-height: 500px) and (max-width: 800px) {
-  .jarvis:focus-within article {
-    display: none;
-  }
-  .jarvis h1 {
-    font-size: 22px;
-  }
-  .jarvis header {
-    height: 40px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
   }
 }
 .jarvis header a {
@@ -285,3 +320,8 @@
   }
 }
 .jarvis h1 .j-brand{display:block;font-size:12px;letter-spacing:.01em;line-height:1.3;margin-bottom:9px;color:#555}
+
+.jarvis #cart-jarvis h2 {margin:18px 0 0;overflow-wrap:anywhere;line-height:1.15}
+.jarvis .j-cart-open .cart-title {font:inherit;letter-spacing:inherit;border:0;border-radius:0;text-align:left;padding:0;overflow-wrap:anywhere}
+.jarvis .cart-title[aria-pressed=true] {color:var(--r)}
+.jarvis .cart-title:hover {text-decoration:underline}

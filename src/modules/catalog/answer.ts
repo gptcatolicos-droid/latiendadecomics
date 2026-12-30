@@ -113,13 +113,13 @@ export async function answer(req: NextRequest) {
     products = products.filter(
       (b) => b[price] <= Number(budget[1]) * (budget[2] ? 1000 : 1),
     );
-  const reply = (text: string) =>
+  const reply = (text: string,source="catalog") =>
     Response.json({
       text,
       products,
       hasProducts: products.length > 0,
       term: (search||universe||'').slice(0,150),
-    });
+    },{headers:{'X-Jarvis-Source':source}});
   if (!products.length)
     return reply(
       budget
@@ -161,9 +161,9 @@ export async function answer(req: NextRequest) {
           "Ese título no lo tenemos ahora, pero podríamos conseguirlo. ¿Qué edición estás buscando?",
         );
       }
-      if (text) return reply(text.slice(0, 1200));
-    } catch {
-      /* Availability and pricing remain usable without the model. */
+      if (text) return reply(text.slice(0, 1200),"openai");
+    } catch(error) {
+      console.warn("Jarvis-catalog",error instanceof OpenAI.APIError?error.status:"connection");
     }
   }
   const describe = (i: number) =>

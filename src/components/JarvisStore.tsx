@@ -1,7 +1,7 @@
 "use client";
 import StoreFooter from '@/components/StoreFooter';
 import { useState, useRef, useEffect } from "react";
-import ProductPageClient from './product/ProductPageClient';
+import ProductPageClient, {EditionConversation} from './product/ProductPageClient';
 import type { Product } from '@/types';
 import Link from "next/link";
 import {ProductLabels,delivery} from './ProductLabels';
@@ -32,11 +32,27 @@ export default function ShopPage({ initial,live=false }: { initial: Book[];live?
   const [g, setG] = useState(0);
   const usd=false;
   const [bag, setBag] = useState(false);
+  const [focusLine,setFocusLine]=useState('');
+  const [cartBook,setCartBook]=useState<Product|null>(null);
+  const [failedBook,setFailedBook]=useState('');
+  const listY=useRef(0);
+  const cartY=useRef(0);
+  function mobile(){return window.matchMedia('(max-width: 800px)').matches}
+  function showCart(open:boolean){
+    if(open)cartY.current=window.scrollY;
+    setBag(open);
+    if(mobile())requestAnimationFrame(()=>window.scrollTo(0,open?0:cartY.current));
+  }
   const [detail,setDetail]=useState<Product|null>(null);
   const [opening,setOpening]=useState('');
   const [error,setError]=useState('');
   useEffect(()=>{
-    const change=()=>{setOpening(location.hash.startsWith('#edicion-')?location.hash.slice(9):'');setDetail(null);setBag(false);setError('');window.scrollTo(0,0)};
+    const change=()=>{
+      const slug=location.hash.startsWith('#edicion-')?location.hash.slice(9):'';
+      setOpening(slug);setDetail(null);setBag(false);setError('');
+      if(slug)window.scrollTo(0,0);
+      else if(mobile()&&listY.current)requestAnimationFrame(()=>window.scrollTo(0,listY.current));
+    };
     change();
     window.addEventListener('hashchange',change);
     return ()=>window.removeEventListener('hashchange',change);
@@ -56,6 +72,7 @@ export default function ShopPage({ initial,live=false }: { initial: Book[];live?
   },[opening,selected]);
   function back(){
     window.history.replaceState(window.history.state,'',location.pathname+location.search);
+    if(mobile())requestAnimationFrame(()=>window.scrollTo(0,listY.current));
     setOpening('');setDetail(null);setBag(false);setError('');
   }
   const [term, setTerm] = useState("");
@@ -66,8 +83,27 @@ export default function ShopPage({ initial,live=false }: { initial: Book[];live?
   const real=useCart();
   const preview=usePreviewBag();
   const {items,totalItems,addItem,updateQty}=live?real:preview;
+  const current=bag?(items.find(i=>(i.line_id||i.id)===focusLine)||items[items.length-1]):undefined;
+  const bookId=current?.id;
+  const chosen=detail?.id===bookId?detail:cartBook?.id===bookId?cartBook:null;
+  useEffect(()=>{
+    if(!bookId||detail?.id===bookId)return;
+    const controller=new AbortController();
+    setFailedBook('');
+    fetch('/api/products/'+encodeURIComponent(bookId),{signal:controller.signal,cache:'no-store'})
+      .then(r=>r.json()).then(({data})=>{
+        if(data?.status!=='published'||data.id!==bookId)throw Error();
+        if(!controller.signal.aborted)setCartBook(data);
+      }).catch(()=>{if(!controller.signal.aborted)setFailedBook(bookId)});
+    return ()=>controller.abort();
+  },[bookId,detail]);
+  function selectCartBook(line:string){
+    setFocusLine(line);
+    if(mobile())requestAnimationFrame(()=>document.getElementById('cart-jarvis')?.scrollIntoView({block:'start'}));
+  }
   function edition(slug:string){
     return {href:live?'/producto/'+slug:'#edicion-'+slug,onClick:(e:React.MouseEvent)=>{
+      listY.current=window.scrollY;
       if(!live||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.button!==0)return;
       e.preventDefault();
       location.hash='edicion-'+slug;
@@ -116,7 +152,6 @@ export default function ShopPage({ initial,live=false }: { initial: Book[];live?
       setMessages([...conversation, { role: "assistant", content: data.text }]);
       setTerm(data.term);
       setBooks(data.products);
-      setBag(false);
     } catch {
       setMessages([
         ...conversation,
@@ -138,17 +173,26 @@ export default function ShopPage({ initial,live=false }: { initial: Book[];live?
         <div>
           <Link href="/mis-pedidos">Mis pedidos</Link>
           {live?<Link href='/catalogo'>Catálogo</Link>:<Link href='/admin'>Admin</Link>}
-          <button className="j-dark" onClick={() => setBag(!bag)}>
+          <button className="j-dark" onClick={() => {
+            if(!bag&&detail)setFocusLine(items.find(i=>i.id===detail.id)?.line_id||detail.id);
+            showCart(!bag);
+          }}>
             Carrito ({totalItems})
           </button>
         </div>
       </header>
       {opening&&!bag&&(detail&&selected?<ProductPageClient key={detail.id} product={detail} onBack={live?back:undefined} preview={live?undefined:{usd,back,add:qty=>{
         addItem({...selected,price_cop:detail.price_cop,price_usd:detail.price_usd,image_url:detail.images?.[0]?.url||selected.image},qty);
-        setBag(true);
+        setFocusLine(detail.id);showCart(true);
       }}}/>:<div role="status"><p>{error||'Abriendo edición…'}</p><button onClick={back}>← Volver a resultados</button></div>)}
-      <main style={opening&&!bag?{display:'none'}:undefined}>
-        <aside>
+      <main className={bag?"j-cart-open":undefined} style={opening&&!bag?{display:'none'}:undefined}>
+        {bag?<aside id="cart-jarvis">
+          <strong><i>J</i> Jarvis</strong>
+          {current?<><h2>{current.title}{current.variant_title?' · '+current.variant_title:''}</h2>
+            {chosen?<EditionConversation key={current.line_id||current.id} product={chosen} variant={current.variant_id}/>:
+              <p role="status">{failedBook===current.id?'No pudimos cargar la ficha de esta edición.':'Consultando esta edición…'}</p>}
+          </>:<p>Vuelve a los productos para elegir una edición.</p>}
+        </aside>:<aside>
           <div className="j-row">
             <strong>
               <i>J</i> Jarvis
@@ -181,6 +225,8 @@ export default function ShopPage({ initial,live=false }: { initial: Book[];live?
                 "message",
               ) as HTMLInputElement;
               if (!busy) {
+                listY.current=0;
+                if(mobile()){field.blur();window.scrollTo(0,0)}
                 void send(field.value);
                 field.value = "";
               }
@@ -188,7 +234,7 @@ export default function ShopPage({ initial,live=false }: { initial: Book[];live?
           >
             <input
               aria-label="Escribe a Jarvis"
-              name="message"
+              name="message" enterKeyHint="send"
               autoComplete="off"
               maxLength={450}
               placeholder="Pregúntame por un cómic…"
@@ -206,7 +252,7 @@ export default function ShopPage({ initial,live=false }: { initial: Book[];live?
             ))}
             {busy && <p>Consultando el catálogo…</p>}
           </div>
-        </aside>
+        </aside>}
         <article>
           <div className="j-row">
             <h2>
@@ -216,7 +262,7 @@ export default function ShopPage({ initial,live=false }: { initial: Book[];live?
                   ? "Tu selección"
                   : "Recién llegados"}
             </h2>
-            {bag && <button onClick={() => setBag(false)}>{opening?"← Edición":"← Productos"}</button>}
+            {bag && <button onClick={() => showCart(false)}>{opening?"← Edición":"← Productos"}</button>}
           </div>
           <div ref={results} className={"j-results " + (bag ? "" : "j-books")}>
             {bag
@@ -224,7 +270,7 @@ export default function ShopPage({ initial,live=false }: { initial: Book[];live?
                   <section key={b.line_id || b.id}>
                     <Cover src={b.image_url} title={b.title} />
                     <div>
-                      <h3>{b.title}</h3>
+                      <h3><button className="cart-title" aria-pressed={current===b} onClick={()=>selectCartBook(b.line_id||b.id)}>{b.title}{b.variant_title?' · '+b.variant_title:''}</button></h3>
                       <strong>{price(b, b.quantity)}</strong>
                       <div className="j-row">
                         <button
@@ -264,7 +310,7 @@ export default function ShopPage({ initial,live=false }: { initial: Book[];live?
                           className="j-add"
                           onClick={() => {
                             addItem({ ...b, image_url: b.image });
-                            setBag(true);
+                            setFocusLine(b.id);showCart(true);
                           }}
                         >
                           Agregar al carrito

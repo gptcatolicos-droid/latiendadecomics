@@ -20,13 +20,72 @@ type Preview = {
 };
 type Message={role:'user'|'assistant';content:string};
 
+export function EditionConversation({product,variant}:{product:Product;variant?:string}){
+  const [messages,setMessages]=useState<Message[]>([]);
+  const [busy,setBusy]=useState(false);
+  const feed=useRef<HTMLDivElement>(null);
+  const author=product.author?.trim();
+  const credits=[author && 'por '+author,product.publisher && 'de '+product.publisher, product.year && 'publicada en '+product.year].filter(Boolean).join(', ');
+  const [summary,setSummary]=useState('');
+  useEffect(()=>{
+    if(product.description?.trim())return;
+    const controller=new AbortController();
+    fetch('/api/products/'+encodeURIComponent(product.id)+'/ask',{
+      method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({currency:'COP',variant,messages:[{role:'user',content:'Presenta esta edición en dos frases a partir de sus datos editoriales. Si falta la sinopsis, indícalo sin inventar la trama.'}]})
+    }).then(async r=>{
+      if(r.ok&&r.headers.get('X-Jarvis-Source')==='openai'){
+        const data=await r.json();
+        if(!controller.signal.aborted)setSummary(data.text);
+      }
+    }).catch(()=>{});
+    return ()=>controller.abort();
+  },[product.id,product.description,variant]);
+  const intro=product.description?.trim() || summary ||
+    'Estás viendo '+product.title+(credits?', '+credits:'')+'. '+(product.isbn?'Su ISBN es '+product.isbn+'. ':'')+
+    'Aún no tenemos la sinopsis. Puedes preguntarme por el precio, la disponibilidad o la entrega.';
+  useEffect(()=>{
+    if(feed.current&&messages.length)feed.current.scrollTop=feed.current.scrollHeight;
+  },[messages,busy]);
+
+  async function ask(text:string){
+    if(!text.trim()||busy)return;
+    const next:Message[]=[...messages,{role:'user',content:text.trim()}];
+    setMessages(next);setBusy(true);
+    let answer='No pude consultar esta edición. Inténtalo de nuevo.';
+    try{
+      const response=await fetch('/api/products/'+encodeURIComponent(product.id)+'/ask',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({messages:next.slice(-10),currency:'COP',variant})
+      });
+      const data=await response.json();
+      if(data.text)answer=data.text;
+    }catch{}finally{
+      setMessages([...next,{role:'assistant',content:answer}]);setBusy(false);
+    }
+  }
+
+  return <>
+      <form onSubmit={e=>{
+        e.preventDefault();
+        const input=e.currentTarget.elements.namedItem('question') as HTMLInputElement;
+        if(!busy && input.value.trim()){if(window.matchMedia('(max-width:800px)').matches)input.blur();void ask(input.value);input.value=''}
+      }}>
+        <input aria-label="Pregunta a Jarvis sobre esta edición" name="question" placeholder="Pregúntame sobre esta edición…" maxLength={450} autoComplete="off"/>
+        <button disabled={busy} aria-label="Enviar pregunta">↑</button>
+      </form>
+      <div ref={feed} className="j-feed" role="log" aria-label="Conversación con Jarvis">
+        <p><b>Jarvis</b>{intro}</p>
+        {messages.map((m,i)=><p key={i}><b>{m.role==='user'?'Tú':'Jarvis'}</b>{m.content}</p>)}
+        {busy&&<p>Consultando esta edición…</p>}
+      </div>
+  </>
+}
+
 export default function ProductPageClient({product,preview,onBack}:{product:Product;onBack?:()=>void;preview?:Preview}) {
   const [qty,setQty]=useState(1);
   const [activeImg,setActiveImg]=useState(0);
-  const [messages,setMessages]=useState<Message[]>([]);
-  const [busy,setBusy]=useState(false);
   const [variantError,setVariantError]=useState(false);
-  const feed=useRef<HTMLDivElement>(null);
   const zoom=useRef<HTMLDialogElement>(null);
   const {totalItems,addItem}=useCart();
   const [added,setAdded]=useState(false);
@@ -101,31 +160,6 @@ export default function ProductPageClient({product,preview,onBack}:{product:Prod
   const usd=false;
   const money=(cop:number,dollars:number)=>usd?'US$ '+dollars.toFixed(2):'$'+cop.toLocaleString('es-CO');
   const author=product.author?.trim();
-  const credits=[author && 'por '+author,product.publisher && 'de '+product.publisher, product.year && 'publicada en '+product.year].filter(Boolean).join(', ');
-  const intro=product.description?.trim() ||
-    'Estás viendo '+product.title+(credits?', '+credits:'')+'. '+(product.isbn?'Su ISBN es '+product.isbn+'. ':'')+
-    'Aún no tenemos la sinopsis. Puedes preguntarme por el precio, la disponibilidad o la entrega.';
-  useEffect(()=>{
-    if(feed.current&&messages.length)feed.current.scrollTop=feed.current.scrollHeight;
-  },[messages,busy]);
-
-  async function ask(text:string){
-    if(!text.trim()||busy)return;
-    const next:Message[]=[...messages,{role:'user',content:text.trim()}];
-    setMessages(next);setBusy(true);
-    let answer='No pude consultar esta edición. Inténtalo de nuevo.';
-    try{
-      const response=await fetch('/api/products/'+encodeURIComponent(product.id)+'/ask',{
-        method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({messages:next.slice(-10),currency:usd?'USD':'COP',variant:selectedVariant?.id})
-      });
-      const data=await response.json();
-      if(data.text)answer=data.text;
-    }catch{}finally{
-      setMessages([...next,{role:'assistant',content:answer}]);setBusy(false);
-    }
-  }
-
   const panels=<main className="edition">
     <aside>
       <div className="j-row">
@@ -133,19 +167,7 @@ export default function ProductPageClient({product,preview,onBack}:{product:Prod
         {preview||onBack?<button onClick={preview?.back||onBack}>← Volver a resultados</button>:<a href="/catalogo">← Catálogo</a>}
       </div>
       <h2>Sobre esta <em>edición</em></h2>
-      <form onSubmit={e=>{
-        e.preventDefault();
-        const input=e.currentTarget.elements.namedItem('question') as HTMLInputElement;
-        if(!busy && input.value.trim()){void ask(input.value);input.value=''}
-      }}>
-        <input aria-label="Pregunta a Jarvis sobre esta edición" name="question" placeholder="Pregúntame sobre esta edición…" maxLength={450} autoComplete="off"/>
-        <button disabled={busy} aria-label="Enviar pregunta">↑</button>
-      </form>
-      <div ref={feed} className="j-feed" role="log" aria-label="Conversación con Jarvis">
-        <p><b>Jarvis</b>{intro}</p>
-        {messages.map((m,i)=><p key={i}><b>{m.role==='user'?'Tú':'Jarvis'}</b>{m.content}</p>)}
-        {busy&&<p>Consultando esta edición…</p>}
-      </div>
+      <EditionConversation key={selectedVariant?.id||product.id} product={product} variant={selectedVariant?.id}/>
     </aside>
     <article>
       <div className="edition-grid">
@@ -164,7 +186,7 @@ export default function ProductPageClient({product,preview,onBack}:{product:Prod
           <h1>{product.title} - La Tienda de Comics</h1>
           {author&&<p>{author}</p>}
           <ProductLabels item={product}/>
-          {variants.length>0&&<select aria-label="Variante" disabled={busy} value={selectedVariantId} onChange={e=>{setSelectedVariantId(e.target.value);setQty(1);setMessages([])}}>
+          {variants.length>0&&<select aria-label="Variante" value={selectedVariantId} onChange={e=>{setSelectedVariantId(e.target.value);setQty(1)}}>
             {variants.map(v=><option value={v.id} key={v.id}>{v.title}</option>)}
           </select>}
           <div className="edition-price">

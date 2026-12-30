@@ -1,7 +1,7 @@
 'use client';
 import {useState, useEffect} from 'react';
 import type {Book} from '@/modules/catalog/store';
-type Line = Book & {quantity:number;image_url:string;line_id?:string};
+type Line = Book & {quantity:number;image_url:string;line_id?:string;variant_id?:string;variant_title?:string};
 const key='jarvis_preview_items';
 export function usePreviewBag(){
   const [items,setItems]=useState<Line[]>([]);
