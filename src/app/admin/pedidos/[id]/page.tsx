@@ -20,6 +20,7 @@ export default function OrderDetailPage() {
   const router = useRouter();
   const [order, setOrder] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [notice,setNotice]=useState('La guía se mostrará en Mis pedidos. También intentaremos avisar al cliente por correo.');
   const [tracking, setTracking] = useState('');
   const [carrier, setCarrier] = useState('USPS');
   const [saving, setSaving] = useState(false);
@@ -50,6 +51,8 @@ export default function OrderDetailPage() {
       body: JSON.stringify({ tracking_number: tracking, tracking_carrier: carrier }),
     });
     setSaving(false); if(!result.ok){alert('No se pudo guardar la guía');return}setSaved(true);
+    const data=await result.json();
+    setNotice(data.notified===false?'Guía guardada. El correo no se envió. Puedes reintentar con la misma guía.':data.notified?'Guía guardada y correo aceptado para envío.':'Esta guía ya se había notificado.');
     setOrder((o: any) => ({ ...o, tracking_number: tracking, tracking_carrier: carrier, status: 'shipped' }));
     setTimeout(() => setSaved(false), 2000);
   };
@@ -163,7 +166,7 @@ export default function OrderDetailPage() {
             {saved ? '✓ Guardado' : saving ? '...' : 'Guardar y notificar'}
           </button>
         </div>
-        <p style={{ fontSize: 11, color: '#999', marginTop: 6 }}>Al guardar se envía email automático al cliente con el tracking.</p>
+        <p style={{ fontSize: 11, color: '#999', marginTop: 6 }}>{notice}</p>
       </div>
 
       {/* Financials */}

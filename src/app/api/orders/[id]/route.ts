@@ -71,11 +71,11 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   if (notes !== undefined) { updates.push(`notes = $${idx++}`); vals.push(notes); }
 
   let shouldSendTracking = false;
-  if (tracking_number && tracking_number !== r.rows[0].tracking_number) {
-    updates.push(`tracking_number = $${idx++}`, `tracking_carrier = $${idx++}`, `tracking_notified_at = NOW()`);
+  if (tracking_number && (tracking_number !== r.rows[0].tracking_number || (tracking_carrier && tracking_carrier !== r.rows[0].tracking_carrier) || !r.rows[0].tracking_notified_at)) {
+    updates.push(`tracking_number = $${idx++}`, `tracking_carrier = $${idx++}`, `tracking_notified_at = NULL`);
     vals.push(tracking_number, tracking_carrier || 'USPS');
     shouldSendTracking = true;
-    if (!status) { updates.push(`status = $${idx++}`); vals.push('shipped'); }
+    if (!status && tracking_number !== r.rows[0].tracking_number) { updates.push(`status = $${idx++}`); vals.push('shipped'); }
   }
 
   await query(`UPDATE orders SET ${updates.join(', ')} WHERE id = $${idx}`, [...vals, params.id]);
@@ -83,7 +83,14 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   if (shouldSendTracking) {
     const updated = await query('SELECT * FROM orders WHERE id = $1', [params.id]);
     const order = await parseOrder(updated.rows[0]);
-    sendTrackingNotification(order).catch(e => console.error('Tracking email error:', e));
+    try {
+      const result=await sendTrackingNotification(order);
+      if (!result.data?.id || result.error) throw new Error('mail');
+      await query('UPDATE orders SET tracking_notified_at=NOW() WHERE id=$1 AND tracking_number=$2 AND tracking_carrier=$3',[params.id,tracking_number,tracking_carrier || 'USPS']);
+      return NextResponse.json({success:true,notified:true});
+    } catch {
+      return NextResponse.json({success:true,notified:false});
+    }
   }
 
   return NextResponse.json({ success: true });
