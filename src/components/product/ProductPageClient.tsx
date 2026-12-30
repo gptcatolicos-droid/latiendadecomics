@@ -1,4 +1,5 @@
 'use client';
+import {editionDescription} from '@/lib/editionDescription';
 import StoreFooter from '@/components/StoreFooter';
 import {ProductLabels,delivery} from '../ProductLabels';
 import { useState, useEffect, useRef } from 'react';
@@ -26,22 +27,23 @@ export function EditionConversation({product,variant}:{product:Product;variant?:
   const feed=useRef<HTMLDivElement>(null);
   const author=product.author?.trim();
   const credits=[author && 'por '+author,product.publisher && 'de '+product.publisher, product.year && 'publicada en '+product.year].filter(Boolean).join(', ');
-  const [summary,setSummary]=useState('');
+  const description=editionDescription(product.title,product.description);
+  const [summary,setSummary]=useState<string|null>(null);
   useEffect(()=>{
-    if(product.description?.trim())return;
+    if(description)return;
     const controller=new AbortController();
     fetch('/api/products/'+encodeURIComponent(product.id)+'/ask',{
       method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({currency:'COP',variant,messages:[{role:'user',content:'Presenta esta edición en dos frases a partir de sus datos editoriales. Si falta la sinopsis, indícalo sin inventar la trama.'}]})
+      body:JSON.stringify({currency:'COP',variant,messages:[{role:'user',content:'Presenta la obra en dos frases atractivas, sin spoilers. Describe su estilo y qué tipo de lector podría disfrutarla. Separa los datos confirmados de esta edición.'}]})
     }).then(async r=>{
       if(r.ok&&r.headers.get('X-Jarvis-Source')==='openai'){
         const data=await r.json();
         if(!controller.signal.aborted)setSummary(data.text);
       }
-    }).catch(()=>{});
+    }).catch(()=>{}).finally(()=>{if(!controller.signal.aborted)setSummary(old=>old??'')});
     return ()=>controller.abort();
-  },[product.id,product.description,variant]);
-  const intro=product.description?.trim() || summary ||
+  },[product.id,description,variant]);
+  const intro=description || (summary===null?'Consultando los detalles de esta edición…':summary) ||
     'Estás viendo '+product.title+(credits?', '+credits:'')+'. '+(product.isbn?'Su ISBN es '+product.isbn+'. ':'')+
     'Aún no tenemos la sinopsis. Puedes preguntarme por el precio, la disponibilidad o la entrega.';
   useEffect(()=>{
