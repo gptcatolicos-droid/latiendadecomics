@@ -21,8 +21,6 @@ export default function CatalogoContent({ products, categoria }: { products: Cat
     { value: '', label: 'Todo' },
     { value: 'comics', label: 'Cómics' },
     { value: 'manga', label: 'Manga' },
-    { value: 'figuras', label: 'Figuras' },
-    { value: 'accesorios', label: 'Accesorios' },
   ];
 
   const filtered = products.filter(p =>

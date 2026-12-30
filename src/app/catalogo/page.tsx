@@ -1,3 +1,5 @@
+import StoreFooter from '@/components/StoreFooter';
+import {merchandise} from '@/lib/universes';
 import { ensureInit, query } from '@/lib/db';
 import CatalogoContent, { type CatalogCard } from './CatalogoContent';
 import { CATEGORY_META, getCategoryMetadata } from './metadata';
@@ -24,8 +26,10 @@ export default async function CatalogoPage(props: Props) {
             ORDER BY is_primary DESC, sort_order ASC LIMIT 1) AS cover
     FROM products p
     WHERE p.status='published' AND p.slug IS NOT NULL AND p.slug <> ''
+      AND p.category IN ('comics','libros','novela_grafica','books','book','manga')
+      AND p.migration_choice IS DISTINCT FROM 'skip' AND p.title !~* $2 AND p.price_cop>0
       AND ($1::text = '' OR p.category = $1)
     ORDER BY p.featured DESC, p.created_at DESC, p.id LIMIT 200
-  `, [categoria]);
-  return <CatalogoContent products={rows} categoria={categoria} />;
+  `, [categoria,merchandise.source.replaceAll('\\b','\\y')]);
+  return <><CatalogoContent products={rows} categoria={categoria} /><StoreFooter/></>;
 }

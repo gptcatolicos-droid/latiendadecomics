@@ -20,7 +20,7 @@ type Preview = {
 };
 type Message={role:'user'|'assistant';content:string};
 
-export default function ProductPageClient({product,preview}:{product:Product;preview?:Preview}) {
+export default function ProductPageClient({product,preview,onBack}:{product:Product;onBack?:()=>void;preview?:Preview}) {
   const [qty,setQty]=useState(1);
   const [activeImg,setActiveImg]=useState(0);
   const [messages,setMessages]=useState<Message[]>([]);
@@ -130,7 +130,7 @@ export default function ProductPageClient({product,preview}:{product:Product;pre
     <aside>
       <div className="j-row">
         <strong><i>J</i> Jarvis</strong>
-        {preview?<button onClick={preview.back}>← Volver a resultados</button>:<a href="/catalogo">← Catálogo</a>}
+        {preview||onBack?<button onClick={preview?.back||onBack}>← Volver a resultados</button>:<a href="/catalogo">← Catálogo</a>}
       </div>
       <h2>Sobre esta <em>edición</em></h2>
       <form onSubmit={e=>{
@@ -195,7 +195,7 @@ export default function ProductPageClient({product,preview}:{product:Product;pre
       {productMedia.length>0&&<ProductMediaShowcase items={productMedia} productTitle={product.title}/>}
     </article>
   </main>;
-  if(preview)return panels;
+  if(preview||onBack)return panels;
   return <><div className="jarvis">
     <header><a className="edition-home" href="/"><img width="165" src="/logo.webp" alt="La Tienda de Comics"/></a>
       <div><a href="/mis-pedidos">Mis pedidos</a><button className="j-dark" onClick={()=>router.push('/checkout')}>Carrito ({totalItems})</button></div>

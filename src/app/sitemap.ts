@@ -24,7 +24,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/catalogo`, priority: 0.95, changeFrequency: 'daily' },
     { url: `${BASE}/catalogo?categoria=comics`, priority: 0.9, changeFrequency: 'daily' },
     { url: `${BASE}/catalogo?categoria=manga`, priority: 0.9, changeFrequency: 'daily' },
-    { url: `${BASE}/catalogo?categoria=figuras`, priority: 0.85, changeFrequency: 'weekly' },
     { url: `${BASE}/blog`, priority: 0.95, changeFrequency: 'daily' },
     { url: `${BASE}/blog/marvel`, priority: 0.9, changeFrequency: 'weekly' },
     { url: `${BASE}/blog/dc`, priority: 0.9, changeFrequency: 'weekly' },

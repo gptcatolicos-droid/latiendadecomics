@@ -4,10 +4,10 @@ const BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.latiendadecomics.c
 
 export const CATEGORY_META: Record<string, { title: string; description: string; h1: string; keywords: string[] }> = {
   '': {
-    title: 'Catálogo de Cómics, Figuras y Manga Colombia | La Tienda de Comics',
-    description: 'Catálogo completo de cómics Marvel, DC, Manga japonés y figuras coleccionables Iron Studios. Compra online con envío a toda Colombia y LATAM. Los mejores precios en COP.',
-    h1: 'Catálogo completo — Cómics, Manga y Figuras',
-    keywords: ['comics colombia', 'comprar comics colombia', 'catalogo comics', 'figuras coleccionables colombia', 'manga colombia'],
+    title: 'Catálogo de Cómics, Libros y Manga Colombia | La Tienda de Comics',
+    description: 'Catálogo completo de cómics Marvel, DC, manga y novelas gráficas. Compra online con envío a toda Colombia y LATAM. Los mejores precios en COP.',
+    h1: 'Catálogo completo — Cómics, Manga y Libros',
+    keywords: ['comics colombia', 'comprar comics colombia', 'catalogo comics', 'tienda comics', 'manga colombia'],
   },
   'comics': {
     title: 'Cómics Marvel y DC en Colombia — Comprar Online | La Tienda de Comics',
@@ -21,18 +21,7 @@ export const CATEGORY_META: Record<string, { title: string; description: string;
     h1: 'Manga Japonés — Colombia',
     keywords: ['manga colombia', 'comprar manga colombia', 'dragon ball manga colombia', 'naruto manga precio colombia', 'one piece manga colombia'],
   },
-  'figuras': {
-    title: 'Figuras Coleccionables Iron Studios y más — Colombia | La Tienda de Comics',
-    description: 'Figuras coleccionables Iron Studios, Kotobukiya, Funko y más en Colombia. Marvel, DC, Star Wars y anime. Las mejores figuras con envío a toda Colombia.',
-    h1: 'Figuras Coleccionables — Colombia',
-    keywords: ['figuras iron studios colombia', 'figuras coleccionables colombia', 'funko pop colombia', 'figuras marvel colombia', 'figuras dc colombia'],
-  },
-  'accesorios': {
-    title: 'Accesorios para Fanáticos de Comics — Colombia | La Tienda de Comics',
-    description: 'Accesorios de comics, Marvel, DC y anime en Colombia. Mochilas, camisetas, bolsos y más artículos de colección. Envío a toda Colombia.',
-    h1: 'Accesorios Comics — Colombia',
-    keywords: ['accesorios comics colombia', 'ropa marvel colombia', 'artículos colección comics'],
-  },
+
 };
 
 export function getCategoryMetadata(categoria: string): Metadata {

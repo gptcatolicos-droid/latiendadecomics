@@ -6,7 +6,8 @@ import type { Product } from '@/types';
 import Link from "next/link";
 import {ProductLabels,delivery} from './ProductLabels';
 import type { Book } from "@/modules/catalog/store";
-import { usePreviewBag as useCart } from "./usePreviewBag";
+import { usePreviewBag } from "./usePreviewBag";
+import {useCart} from "@/hooks/useCart";
 import "./shop.css";
 
 const greetings = [
@@ -27,7 +28,7 @@ function Cover({ src, title }: { src?: string; title: string }) {
     />
   ) : null;
 }
-export default function ShopPage({ initial }: { initial: Book[] }) {
+export default function ShopPage({ initial,live=false }: { initial: Book[];live?:boolean }) {
   const [g, setG] = useState(0);
   const usd=false;
   const [bag, setBag] = useState(false);
@@ -35,7 +36,7 @@ export default function ShopPage({ initial }: { initial: Book[] }) {
   const [opening,setOpening]=useState('');
   const [error,setError]=useState('');
   useEffect(()=>{
-    const change=()=>{setOpening(location.hash.startsWith('#edicion-')?location.hash.slice(9):'');setDetail(null);setBag(false);setError('')};
+    const change=()=>{setOpening(location.hash.startsWith('#edicion-')?location.hash.slice(9):'');setDetail(null);setBag(false);setError('');window.scrollTo(0,0)};
     change();
     window.addEventListener('hashchange',change);
     return ()=>window.removeEventListener('hashchange',change);
@@ -62,7 +63,16 @@ export default function ShopPage({ initial }: { initial: Book[] }) {
   const [busy, setBusy] = useState(false);
   const feed = useRef<HTMLDivElement>(null);
   const results = useRef<HTMLDivElement>(null);
-  const { items, totalItems, addItem, updateQty } = useCart();
+  const real=useCart();
+  const preview=usePreviewBag();
+  const {items,totalItems,addItem,updateQty}=live?real:preview;
+  function edition(slug:string){
+    return {href:live?'/producto/'+slug:'#edicion-'+slug,onClick:(e:React.MouseEvent)=>{
+      if(!live||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.button!==0)return;
+      e.preventDefault();
+      location.hash='edicion-'+slug;
+    }};
+  }
   useEffect(() => {
     try {
       const next =
@@ -91,7 +101,7 @@ export default function ShopPage({ initial }: { initial: Book[] }) {
     setMessages(conversation);
     setBusy(true);
     try {
-      const r = await fetch("/api/jarvis/chat", {
+      const r = await fetch(live?"/api/tienda/chat":"/api/jarvis/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -123,16 +133,17 @@ export default function ShopPage({ initial }: { initial: Book[] }) {
   return (
     <><div className="jarvis">
       <header>
+        {live&&<span hidden data-shop-event={JSON.stringify({event:'view_item_list',products:initial.map(({id,title,price_usd})=>({id,title,price_usd})),extra:{item_list_name:'Novedades'}})}/>}
         <img width="165" src="/logo.webp" alt="La Tienda de Comics" />
         <div>
           <Link href="/mis-pedidos">Mis pedidos</Link>
-          <Link href="/admin">Admin</Link>
+          {live?<Link href='/catalogo'>Catálogo</Link>:<Link href='/admin'>Admin</Link>}
           <button className="j-dark" onClick={() => setBag(!bag)}>
             Carrito ({totalItems})
           </button>
         </div>
       </header>
-      {opening&&!bag&&(detail&&selected?<ProductPageClient key={detail.id} product={detail} preview={{usd,back,add:qty=>{
+      {opening&&!bag&&(detail&&selected?<ProductPageClient key={detail.id} product={detail} onBack={live?back:undefined} preview={live?undefined:{usd,back,add:qty=>{
         addItem({...selected,price_cop:detail.price_cop,price_usd:detail.price_usd,image_url:detail.images?.[0]?.url||selected.image},qty);
         setBag(true);
       }}}/>:<div role="status"><p>{error||'Abriendo edición…'}</p><button onClick={back}>← Volver a resultados</button></div>)}
@@ -159,6 +170,7 @@ export default function ShopPage({ initial }: { initial: Book[] }) {
           </div>
           {!messages.length && (
             <h1>
+              {live&&<span className="j-brand">Tienda de cómics en Colombia </span>}
               {greetings[g][0]} <em>{greetings[g][1]}</em>
             </h1>
           )}
@@ -202,7 +214,7 @@ export default function ShopPage({ initial }: { initial: Book[] }) {
                 ? "Tu carrito"
                 : messages.length
                   ? "Tu selección"
-                  : "En el catálogo"}
+                  : "Recién llegados"}
             </h2>
             {bag && <button onClick={() => setBag(false)}>{opening?"← Edición":"← Productos"}</button>}
           </div>
@@ -239,11 +251,11 @@ export default function ShopPage({ initial }: { initial: Book[] }) {
                 ))
               : books.map((b) => (
                   <section key={b.id}>
-                    {b.image&&<a className="j-cover-link" href={'#edicion-'+b.slug} aria-label={'Ver '+b.title}><Cover src={b.image} title={b.title}/></a>}
+                    {b.image&&<a className="j-cover-link" {...edition(b.slug)} aria-label={'Ver '+b.title}><Cover src={b.image} title={b.title}/></a>}
                     <div>
                       <b>{b.publisher}</b>
                       <h3>
-                        <a href={'#edicion-'+b.slug}>{b.title}</a>
+                        <a {...edition(b.slug)}>{b.title}</a>
                       </h3>
                       <ProductLabels item={b}/><small>{delivery(b)}</small>
                       <div className="j-row">
@@ -287,7 +299,7 @@ export default function ShopPage({ initial }: { initial: Book[] }) {
                   })}
                 </strong>
               </div>
-              <Link href="/jarvis/checkout">Comprar</Link>
+              <Link href={live?'/checkout':'/jarvis/checkout'}>Comprar</Link>
             </footer>
           )}
         </article>
