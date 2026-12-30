@@ -13,3 +13,20 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 scripts/verificar-tienda.py
+  medicion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pip install playwright==1.52.0
+      - run: python3 scripts/comprobar-ga.py
+  rastreo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/validar-sitemap.py

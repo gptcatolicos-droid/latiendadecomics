@@ -59,6 +59,7 @@ def page(path):
     return html
 if __import__('shutil').which('dig'):
     report('NS', subprocess.check_output(['dig','+short','NS','latiendadecomics.com'],text=True))
+    report('TXT Google',b'google-site-verification=' in subprocess.check_output(['dig','+short','TXT','latiendadecomics.com']))
 get('/',True)
 get('/catalogo',True)
 page('/')
