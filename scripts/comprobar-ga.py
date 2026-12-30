@@ -17,7 +17,7 @@ with sync_playwright() as pw:
         else:
             route.continue_()
     p.route('**/*',intercept)
-    p.goto(root+'/catalogo',wait_until='domcontentloaded')
+    p.goto(root+'/',wait_until='domcontentloaded')
     p.get_by_role('button',name='Rechazar',exact=True).click(timeout=15000)
     assert not hits and not p.locator('script[src*="googletagmanager.com"]').count()
     p.evaluate("localStorage.removeItem('ltc_analytics_consent')")
@@ -25,12 +25,26 @@ with sync_playwright() as pw:
     p.get_by_role('button',name='Aceptar',exact=True).click(timeout=15000)
     p.wait_for_timeout(8500)
     print('::notice::GA4 después de aceptar, eventos interceptados',hits[:5], 'fichas',p.locator('a[href^="/producto/"]').count(),'imágenes cargadas',p.locator('a[href^="/producto/"] img').evaluate_all('imgs=>imgs.filter(i=>i.naturalWidth>0).length'))
-    p.locator('a[href^="/producto/"]').first.click(timeout=10000)
-    p.wait_for_url('**/producto/**')
-    p.wait_for_timeout(8500)
-    print('::notice::Ficha con atributos',p.locator('[data-shop-event]').count(),p.evaluate("Array.from(window.dataLayer||[]).filter(row=>row[0]==='event').map(row=>row[1])"))
-    print('::notice::Eventos hasta la ficha',hits[:8])
+    kws=p.locator('meta[name=keywords]').get_attribute('content')
+    print('::notice::SEO',p.title(),kws)
+    assert all(x in kws.split(',') for x in ['tienda de cómics','tienda comics','tienda de cómics Colombia','Marvel Comics','DC Comics'])
+    p.locator('.j-books h3 a').first.click()
+    p.wait_for_selector('.edition h1')
+    p.locator('.edition-cart').click()
+    p.wait_for_timeout(6500)
+    print('::notice::Visita y carrito',hits[:10])
+    p.locator('.edition-home').click()
+    p.wait_for_selector('.recent-grid a')
+    assert p.get_by_role('button',name='Carrito (1)').count()
+    p.locator('.j-recent button').first.click()
+    assert not p.locator('.recent-grid').count()
+    print('::notice::Inicio por logo, carrito y borrado verificados')
+    p.goto(root+'/mis-pedidos')
+    for w in [320,390,1280]:
+        p.set_viewport_size({'width':w,'height':760})
+        assert p.evaluate('document.documentElement.scrollWidth')<=w
+        assert p.locator('.orders-shop header img').is_visible() and p.locator('.store-links').is_visible()
+    print('::notice::Mis pedidos verificado')
     browser.close()
-    assert all(mid=='G-XMFFP52YTV' for mid,event in hits)
-    assert [e for m,e in hits].count('page_view')==2
-    assert 'view_item' in [e for m,e in hits]
+    assert hits and all(mid=='G-XMFFP52YTV' for mid,event in hits)
+    assert {'view_item','view_item_list','page_view','add_to_cart'}<={event for mid,event in hits}
