@@ -32,6 +32,7 @@ export interface Product {
   stock: number;
   status: ProductStatus;
   // Delivery
+  migration_choice?: 'keep'|'skip'|'pending'|null;
   discount_percent?: number;
   price_old_cop?: number;
   delivery_type?: 'standard' | 'immediate' | '3-8' | '8-15' | '15-30';  // immediate = 2-4 days Colombia only

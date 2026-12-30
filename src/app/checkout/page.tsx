@@ -1,4 +1,5 @@
 'use client';
+import {copSummary} from '@/modules/orders/pricing';
 import { useState, useEffect } from 'react';
 import { useCart } from '@/hooks/useCart';
 import Image from 'next/image';
@@ -116,7 +117,8 @@ export default function CheckoutPage() {
     : couponApplied.type === 'free_shipping' ? shippingUsd : 0
     : 0;
   const total = Math.max(0, subtotal + shippingUsd - discount);
-  const totalCop = Math.round(total * pricing.exchangeRate);
+  const summary=copSummary(cart.reduce((sum,i)=>sum+(Number(i.price_cop)||Math.round(i.price_usd*pricing.exchangeRate))*i.quantity,0),shippingUsd,pricing.exchangeRate,couponApplied);
+  const totalCop = summary.total;
 
   const applyCoupon = async () => {
     setCouponError('');
@@ -154,7 +156,7 @@ export default function CheckoutPage() {
           },
           items: cart.map(i => ({ product_id: i.id, variant_id: i.variant_id || undefined, quantity: i.quantity, is_preventa: Boolean(i.is_preventa) })),
           coupon_code: couponApplied?.code || null,
-          shipping_zone: zone,
+          shipping_zone: zone, expected_cop:totalCop,
           cart_id: marketingConsent ? cartId : undefined,
           attribution: {
             source: params.get('utm_source') || undefined,
@@ -248,7 +250,7 @@ export default function CheckoutPage() {
                 {item.variant_title && <div style={{ fontSize: 11, color: '#666', marginTop: 2 }}>{item.variant_title}</div>}
                 <div style={{ fontSize: 10, color: '#999', marginTop: 2 }}>✦ Jarvis IA</div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: '#CC0000' }}>${Math.round((item.price_usd || 0) * pricing.exchangeRate).toLocaleString('es-CO')} COP</div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: '#CC0000' }}>${(Number(item.price_cop)||Math.round((item.price_usd||0)*pricing.exchangeRate)).toLocaleString('es-CO')} COP</div>
                   <button
                     onClick={() => {
                       const updated = cart.filter((_, j) => j !== i);
@@ -367,9 +369,9 @@ export default function CheckoutPage() {
         {/* Total */}
         <div style={{ background: 'white', border: '1px solid #E8E8E8', borderRadius: 14, padding: 16 }}>
           {[
-            { l: 'Subtotal', v: `$${Math.round(subtotal * pricing.exchangeRate).toLocaleString('es-CO')} COP` },
+            { l: 'Subtotal', v: `$${summary.subtotal.toLocaleString('es-CO')} COP` },
             { l: `Envío ${zone === 'colombia' ? 'Colombia' : 'Internacional'}`, v: zone === 'colombia' ? `$${Math.round(shippingUsd * pricing.exchangeRate).toLocaleString('es-CO')} COP` : `$${shippingUsd.toFixed(2)} USD` },
-            ...(discount > 0 ? [{ l: 'Descuento', v: `-$${Math.round(discount * pricing.exchangeRate).toLocaleString('es-CO')} COP` }] : []),
+            ...(discount > 0 ? [{ l: 'Descuento', v: `-$${(couponApplied?.type==='free_shipping'?Math.round(shippingUsd*pricing.exchangeRate):summary.discount).toLocaleString('es-CO')} COP` }] : []),
           ].map(row => (
             <div key={row.l} style={{ display: 'flex', justifyContent: 'space-between', padding: '5px 0', fontSize: 13, color: '#999' }}>
               <span>{row.l}</span><span>{row.v}</span>
@@ -402,7 +404,7 @@ export default function CheckoutPage() {
           {loading ? 'Procesando...' : (
             <>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-              Pagar ${totalCop.toLocaleString('es-CO')} COP con MercadoPago
+              Comprar
             </>
           )}
         </button>

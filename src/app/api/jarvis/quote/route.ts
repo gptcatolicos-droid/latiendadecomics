@@ -13,7 +13,7 @@ export async function POST(req:NextRequest){
  const cop=provider!=='paypal';
  const {rows}=await query(`SELECT p.id,p.price_cop,p.price_usd,p.stock,
  (SELECT coalesce(sum(quantity),0) FROM inventory_reservations r WHERE r.product_id=p.id AND variant_id IS NULL AND r.status='active' AND r.expires_at>now()) reserved
- FROM products p WHERE p.id=ANY($1::text[]) AND status='published' AND universe IN ('DC','Marvel') AND price_usd>0 AND price_cop>0`,[items.map(i=>i.id)]);
+ FROM products p WHERE p.id=ANY($1::text[]) AND status='published' AND p.migration_choice IS DISTINCT FROM 'skip' AND universe IN ('DC','Marvel') AND price_usd>0 AND price_cop>0`,[items.map(i=>i.id)]);
  if(rows.length!==items.length)return Response.json({error:'La bolsa incluye productos que ya no están disponibles.'},{status:409});
  let subtotal=0;
  for(const item of items){

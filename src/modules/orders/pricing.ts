@@ -20,3 +20,11 @@ export function calculateDiscount(
 export function canReserveCoupon(usesCount: number, maxUses: number | null, activeReservations: number) {
   return maxUses === null || usesCount + activeReservations < maxUses;
 }
+
+// COP prices are authoritative. Only shipping and fixed USD coupons need conversion.
+export function copSummary(subtotal:number,shippingUsd:number,rate:number,coupon?:{type:string;value:number}|null) {
+  const shipping = coupon?.type==='free_shipping'?0:Math.round(shippingUsd*rate)
+  const discount = coupon?.type==='percentage'?Math.round(calculateDiscount(subtotal,coupon)):
+    coupon?.type==='fixed'?Math.min(subtotal,Math.round(Math.max(0,coupon.value)*rate)):0
+  return {subtotal,shipping,discount,total:subtotal+shipping-discount}
+}

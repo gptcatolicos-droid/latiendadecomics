@@ -7,6 +7,7 @@ export default function AdminProductsPage() {
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');
   const [supplier, setSupplier] = useState('');
+  const [migration,setMigration]=useState('');
   const [universe,setUniverse]=useState('');
   const [status, setStatus] = useState('all');
   const [stock, setStock] = useState('');
@@ -28,6 +29,7 @@ export default function AdminProductsPage() {
     if (search) p.set('search', search);
     if (supplier) p.set('supplier', supplier);
     if (status) p.set('status', status);
+    if(migration)p.set('migration',migration);
     if(universe)p.set('universe',universe);
     if (stock) p.set('stock', stock);
     if (media) p.set('media', media);
@@ -46,7 +48,7 @@ export default function AdminProductsPage() {
     if (params.get('media')) setMedia(params.get('media')!);
   }, []);
 
-  useEffect(() => { load(); }, [search, supplier, status, stock, media, universe]);
+  useEffect(() => { setSelected(new Set());load(); }, [search, supplier, status, stock, media, universe,migration]);
 
   function toggleSelect(id: string) {
     setSelected(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
@@ -58,7 +60,8 @@ export default function AdminProductsPage() {
   async function deleteProduct(id: string) {
     if (!confirm('¿Eliminar?')) return;
     setSaving(id);
-    await fetch('/api/products/' + id, { method: 'DELETE' });
+    const r=await fetch('/api/products/' + id, { method: 'DELETE' });
+    if(!r.ok)alert('No se pudo eliminar. Revisa si está protegida.');
     setSaving(null); load();
   }
 
@@ -91,7 +94,15 @@ export default function AdminProductsPage() {
 
   async function applyBulk() {
     if (!selected.size || !bulkAction) return;
+    if(['pending','keep','skip'].includes(bulkAction)){
+      const r=await fetch('/api/products/bulk',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'migration',choice:bulkAction,product_ids:Array.from(selected)})});
+      if(!r.ok){alert('No se pudo actualizar la selección.');return}
+      const {updated}=await r.json();
+      alert(updated+' fichas del catálogo anterior actualizadas. Las URL siguen iguales.');
+      setSelected(new Set());setBulkAction('');load();return;
+    }
     if (bulkAction === 'delete') {
+      if(products.some(p=>selected.has(p.id)&&p.migration_choice==='keep')){alert('La selección incluye fichas protegidas.');return}
       if (!confirm('¿Eliminar ' + selected.size + ' productos?')) return;
       for (const id of Array.from(selected)) await fetch('/api/products/' + id, { method: 'DELETE' });
       setSelected(new Set()); load(); return;
@@ -142,7 +153,13 @@ export default function AdminProductsPage() {
         </div>
       </div>
 
-      {/* Filters */}
+      <section style={{padding:16,border:'1px solid #ddd',borderRadius:14,marginBottom:16}}>
+        <strong>Migración del catálogo anterior</strong>
+        <p style={{fontSize:13,margin:'8px 0 12px'}}>Selecciona fichas y elige Conservar o Excluir. Conservar protege la ficha de eliminación y respeta su URL. Excluir la oculta en Jarvis. La tienda actual sigue igual. Jarvis solo muestra libros y cómics DC o Marvel publicados con precio y existencias.</p>
+        <select aria-label="Migración" value={migration} onChange={e=>setMigration(e.target.value)} style={{padding:9,borderRadius:8}}>
+          <option value="">Todos los productos</option><option value="legacy">Catálogo anterior</option><option value="pending">Pendientes de revisar</option><option value="keep">Conservados</option><option value="skip">Excluidos de Jarvis</option>
+        </select>
+      </section>
       <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
         <select aria-label="Universo" style={{border:'1px solid #ddd',padding:10,borderRadius:9}} value={universe} onChange={e=>setUniverse(e.target.value)}>
           <option value="">Todos los universos</option><option>DC</option><option>Marvel</option><option value="pending">Por clasificar</option>
@@ -155,7 +172,7 @@ export default function AdminProductsPage() {
           <option value="midtown">Midtown</option>
           <option value="cheapgraphicnovels">Cheap Graphic Novels</option>
 
-          <option value="manual">Manual</option>
+          <option value="manual">Producto propio</option>
         </select>
         <select value={status} onChange={e => setStatus(e.target.value)} style={{ padding: '8px 12px', border: '1px solid #e0e0e0', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', outline: 'none', background: '#fff' }}>
           <option value="all">Todos estados</option>
@@ -179,6 +196,7 @@ export default function AdminProductsPage() {
           <span style={{ fontSize: 13, fontWeight: 600, color: '#c2410c' }}>{selected.size} seleccionados</span>
           <select value={bulkAction} onChange={e => setBulkAction(e.target.value)} style={{ padding: '6px 10px', border: '1px solid #e0e0e0', borderRadius: 7, fontSize: 12, fontFamily: 'inherit', outline: 'none', background: '#fff' }}>
             <option value="">Acción...</option>
+            <option value="keep">Conservar con la misma URL</option><option value="skip">Excluir de Jarvis</option><option value="pending">Volver a pendiente</option>
             <option value="delete">Eliminar</option>
             <option value="price">Cambiar precio</option>
             <option value="DC">Clasificar como DC</option><option value="Marvel">Clasificar como Marvel</option><option value="publish">Publicar</option>
@@ -217,6 +235,7 @@ export default function AdminProductsPage() {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 13, fontWeight: 500, color: '#111', marginBottom: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title}</div>
                 <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                  {p.migration_choice && <small style={{fontWeight:700}}>{p.migration_choice==='keep'?'URL protegida':p.migration_choice==='skip'?'Excluido':'Pendiente'}</small>}
                   {p.slug && <a href={'/producto/' + p.slug} target="_blank" rel="noopener" style={{ fontSize: 10, color: '#3b82f6', padding: '1px 6px', background: '#eff6ff', borderRadius: 20, textDecoration: 'none' }}>🔗 Ver</a>}
                   <span style={{ fontSize: 10, background: '#f0f0f0', padding: '1px 6px', borderRadius: 20, color: '#666' }}>{p.supplier}</span>
                   <span style={{ fontSize: 10, background: p.status === 'published' ? '#f0fdf4' : '#f5f5f5', color: p.status === 'published' ? '#15803d' : '#999', padding: '1px 6px', borderRadius: 20 }}>{p.status === 'published' ? 'Pub.' : 'Draft'}</span>

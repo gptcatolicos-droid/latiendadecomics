@@ -1,7 +1,7 @@
 import {prepareOffer} from '@/lib/merchandising';
 import {detectUniverse,isUniverse,supplierFromUrl,merchandise} from '@/lib/universes';
 import { NextRequest, NextResponse } from 'next/server';
-import { query, ensureInit, usdToCop, getExchangeRate } from '@/lib/db';
+import { withTransaction, query, ensureInit, usdToCop, getExchangeRate } from '@/lib/db';
 import { getAdminSessionFromRequest, requireAdmin } from '@/lib/auth';
 import { v4 as uuid } from 'uuid';
 import slugify from 'slugify';
@@ -29,6 +29,11 @@ export async function GET(req: NextRequest) {
     conditions.push(`p.status = $${idx++}`); params.push('published');
   } else if (status && status !== 'all') {
     conditions.push(`p.status = $${idx++}`); params.push(status);
+  }
+  const migration=searchParams.get('migration');
+  if(isAdmin && migration==='legacy') conditions.push('p.migration_choice IS NOT NULL');
+  if(isAdmin && migration && ['pending','keep','skip'].includes(migration)){
+    conditions.push('p.migration_choice=$'+idx++);params.push(migration);
   }
   const universe=searchParams.get('universe');
   if(isAdmin&&universe==='pending')conditions.push('p.universe IS NULL');
@@ -95,7 +100,8 @@ export async function POST(req: NextRequest) {
   await query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS installments_options JSONB DEFAULT '[3,6]'`).catch(() => {});
   await query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS show_coupon_banner BOOLEAN DEFAULT FALSE`).catch(() => {});
 
-  await query(`
+  await withTransaction(async client=>{
+  await client.query(`
     INSERT INTO products (id, slug, title, title_en, description, description_en,
       price_usd, price_usd_original, price_cop, price_old_usd, category, supplier,
       supplier_url, affiliate_url, supplier_sku, stock, status,
@@ -124,11 +130,12 @@ export async function POST(req: NextRequest) {
   if (body.images?.length) {
     for (let i = 0; i < body.images.length; i++) {
       const img = body.images[i];
-      await query('INSERT INTO product_images (id, product_id, url, alt, is_primary, sort_order) VALUES ($1,$2,$3,$4,$5,$6)',
+      await client.query('INSERT INTO product_images (id, product_id, url, alt, is_primary, sort_order) VALUES ($1,$2,$3,$4,$5,$6)',
         [uuid(), id, img.url, img.alt || '', i === 0, i]);
     }
   }
 
+  });
   return NextResponse.json({ success: true, data: { id, slug } }, { status: 201 });
 }
 

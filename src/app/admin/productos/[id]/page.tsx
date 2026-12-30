@@ -99,10 +99,12 @@ export default function ProductEditorPage() {
   const installment6 = finalCop > 0 ? Math.round(finalCop / 6) : 0;
 
   async function save() {
+    if(uploading){alert("Espera a que terminen de subir las fotos.");return}
     if(form.status==='published'&&!(finalCop>0&&finalUsd>0)){alert('Revisa el precio de venta');return}
     setSaving(true); setSaved(false);
     const payload = {
       ...form,
+      supplier_url:form.supplier==='manual'?'':form.supplier_url,
       universe:form.universe||null,
       seo_keywords: Array.from(new Set(keywords.split(',').map(k=>k.trim()).filter(Boolean))).slice(0,20),
       price_usd: listUsd || priceUsdRaw,
@@ -117,15 +119,29 @@ export default function ProductEditorPage() {
     if (data.success) { setSaved(true); setTimeout(() => setSaved(false), 3000); if (isNew && data.data?.id) router.push(`/admin/productos/${data.data.id}`); }
   }
 
-  async function uploadImage(file: File) {
-    if (images.length >= 5) return; setUploading(true);
-    const fd = new FormData(); fd.append('file', file);
-    try { const res = await fetch('/api/upload', { method: 'POST', body: fd }); const data = await res.json(); if (data.url) addImageUrl(data.url); else alert(data.error || "No se pudo cargar la portada"); } catch {alert("No se pudo cargar la portada")}
-    setUploading(false);
+  async function uploadImages(files: FileList | null) {
+    if(!files?.length)return;
+    if(images.length+files.length>5){alert('Máximo cinco fotos por ficha.');return}
+    const fd=new FormData();
+    Array.from(files).forEach(file=>fd.append('files',file));
+    setUploading(true);
+    try{
+      const res=await fetch('/api/upload',{method:'POST',body:fd});
+      const data=await res.json();
+      if(!res.ok){alert(data.error||'No se pudieron subir las fotos');return}
+      setImages(prev=>[...prev,...data.data.map((img:any)=>({url:img.url,id:img.url}))]);
+    }catch{alert('No se pudieron subir las fotos.')}
+    finally{setUploading(false);if(fileRef.current)fileRef.current.value=''}
   }
 
   function addImageUrl(url: string) {
-    if (!url || images.length >= 5) return;
+    url=url.trim();
+    if (!url || images.length >= 5 || uploading) return;
+    try{
+      const link=new URL(url);
+      if(link.protocol!=='https:'||link.username||link.password)throw Error();
+    }catch{alert('Pega una URL directa de imagen que empiece por https://');return}
+    if(images.some(i=>i.url===url)){alert('Esa imagen ya está en la ficha.');return}
     setImages(prev => [...prev, { id: Date.now().toString(), url, alt: '', is_primary: prev.length === 0, sort_order: prev.length }]);
     setNewImageUrl('');
   }
@@ -212,14 +228,15 @@ export default function ProductEditorPage() {
               <div>
                 <label style={L}>Proveedor</label>
                 <select value={form.supplier || 'manual'} onChange={set('supplier')} style={S}>
-                  <option value="manual">La Tienda</option><option value="amazon">Amazon</option>
+                  <option value="manual">Producto propio</option><option value="amazon">Amazon</option>
                   <option value="midtown">Midtown Comics</option><option value="cheapgraphicnovels">Cheap Graphic Novels</option>
                 </select>
               </div>
               <div><label style={L}>Editorial</label><input {...inp('publisher')} style={S} /></div>
               <div><label style={L}>Franquicia</label><input {...inp('franchise')} style={S} /></div>
             </div>
-            <div><label style={L}>URL proveedor</label><input {...inp('supplier_url', 'https://...')} style={S} /></div>
+            {form.supplier==='manual'?<p>Producto propio · Solo necesitas los datos de tu edición, existencias, fotos y precio.</p>:<div><label style={L}>URL proveedor</label><input {...inp('supplier_url', 'https://...')} style={S} /></div>}
+            {original?.slug && <p style={{overflowWrap:'anywhere'}}>URL permanente · <a href={'/producto/'+original.slug}>/producto/{original.slug}</a></p>}
             {(form.supplier === 'amazon' || (form.supplier_url || '').includes('amazon')) && (
               <div>
                 <label style={L}>🔗 Link afiliado Amazon <span style={{ color: '#f97316', textTransform: 'none', fontSize: 10 }}>incluye tu tag</span></label>
@@ -391,10 +408,11 @@ export default function ProductEditorPage() {
             <h2 style={{ fontSize: 14, fontWeight: 700, color: '#111' }}>Imágenes ({images.length}/5)</h2>
             <div style={{ display: 'flex', gap: 7 }}>
               <Link href="/admin/media" style={{ padding: '7px 12px', background: '#f5f5f5', border: '1px solid #e5e5e5', borderRadius: 8, color: '#555', fontSize: 11, fontWeight: 600, textDecoration: 'none' }}>Biblioteca</Link>
-              {images.length < 5 && <button onClick={() => fileRef.current?.click()} disabled={uploading} style={{ padding: '7px 14px', background: '#0D0D0D', border: 'none', borderRadius: 8, color: 'white', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{uploading ? '...' : '+ Subir'}</button>}
+              {images.length < 5 && <button onClick={() => fileRef.current?.click()} disabled={uploading} style={{ padding: '7px 14px', background: '#0D0D0D', border: 'none', borderRadius: 8, color: 'white', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{uploading ? '...' : 'Subir fotos'}</button>}
             </div>
-            <input ref={fileRef} type="file" accept="image/*" onChange={e => e.target.files?.[0] && uploadImage(e.target.files[0])} style={{ display: 'none' }} />
+            <input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" onChange={e=>uploadImages(e.target.files)} style={{ display: 'none' }} />
           </div>
+          <p style={{fontSize:13,marginBottom:10}}>Sube hasta cinco fotos o agrega enlaces HTTPS directos. La primera será la portada. Los enlaces externos dependen del sitio de origen.</p>
           {images.length < 5 && (
             <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
               <input value={newImageUrl} onChange={e => setNewImageUrl(e.target.value)} onKeyDown={e => e.key === 'Enter' && addImageUrl(newImageUrl)} placeholder="O pega URL de imagen..." style={{ ...S, flex: 1 }} />

@@ -9,6 +9,14 @@ export async function POST(req: NextRequest) {
   const body = await req.json();
   const { action } = body;
 
+  if(action==='migration'){
+    const {product_ids,choice}=body;
+    if(!['pending','keep','skip'].includes(choice)||!Array.isArray(product_ids)||!product_ids.length||product_ids.length>200||product_ids.some(x=>typeof x!=='string'))
+      return NextResponse.json({error:'Revisa los productos seleccionados.'},{status:422});
+    const result=await query('UPDATE products SET migration_choice=$1 WHERE id=ANY($2::text[]) AND migration_choice IS NOT NULL',[choice,product_ids]);
+    return NextResponse.json({success:true,updated:result.rowCount});
+  }
+
   if (action === 'price_update') {
     const { type, value, apply_to, category, product_ids } = body;
     let rows;
@@ -43,7 +51,7 @@ export async function POST(req: NextRequest) {
   }
 
   if (action === 'delete') {
-    await query(`DELETE FROM products WHERE id = ANY($1)`, [body.product_ids]);
+    await query(`DELETE FROM products WHERE id = ANY($1) AND migration_choice IS DISTINCT FROM 'keep'`, [body.product_ids]);
     return NextResponse.json({ success: true });
   }
 

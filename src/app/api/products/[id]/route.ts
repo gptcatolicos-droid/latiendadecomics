@@ -1,7 +1,7 @@
 import {prepareOffer} from '@/lib/merchandising';
 import {isUniverse,supplierFromUrl,merchandise} from '@/lib/universes';
 import { NextRequest, NextResponse } from 'next/server';
-import { query, ensureInit, usdToCop } from '@/lib/db';
+import { withTransaction, query, ensureInit, usdToCop } from '@/lib/db';
 import { getAdminSessionFromRequest, requireAdmin } from '@/lib/auth';
 import { parseProduct } from '@/modules/catalog/mapper';
 import { v4 as uuid } from 'uuid';
@@ -104,20 +104,22 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   vals.push(params.id);
   const idParam = i;
 
-  await query(`UPDATE products SET ${sets.join(', ')} WHERE id = $${idParam}`, vals);
+  await withTransaction(async client=>{
+  await client.query(`UPDATE products SET ${sets.join(', ')} WHERE id = $${idParam}`, vals);
 
   // Update images with SEO alt text
   if (body.images !== undefined) {
-    await query('DELETE FROM product_images WHERE product_id = $1', [params.id]);
+    await client.query('DELETE FROM product_images WHERE product_id = $1', [params.id]);
     for (let j = 0; j < (body.images?.length || 0); j++) {
       const img = body.images[j];
       const altText = `La Tienda de Comics - ${body.title || ''}`;
-      await query(
+      await client.query(
         'INSERT INTO product_images (id, product_id, url, alt, is_primary, sort_order) VALUES ($1,$2,$3,$4,$5,$6)',
         [uuid(), params.id, img.url, altText, j === 0, j]
       );
     }
   }
+  });
 
   const updated = await query(`
     SELECT p.*, json_agg(json_build_object('id', pi.id, 'url', pi.url, 'alt', pi.alt, 'is_primary', pi.is_primary, 'sort_order', pi.sort_order)
@@ -133,7 +135,7 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
   const auth = await requireAdmin(req);
   if (auth) return auth;
   await ensureInit();
-  await query('DELETE FROM product_images WHERE product_id = $1', [params.id]);
-  await query('DELETE FROM products WHERE id = $1', [params.id]);
+  const removed = await query("DELETE FROM products WHERE id=$1 AND migration_choice IS DISTINCT FROM 'keep'",[params.id]);
+  if(!removed.rowCount)return NextResponse.json({error:'Ficha protegida. Cambia la selección de migración antes de eliminar.'},{status:409});
   return NextResponse.json({ success: true });
 }

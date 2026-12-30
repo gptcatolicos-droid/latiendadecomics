@@ -5,7 +5,7 @@ import { withTransaction } from '@/lib/db';
 import type { OrderItem, ShippingZone } from '@/types';
 import type { CreateOrderInput } from './schemas';
 import { deriveShippingZone } from './schemas';
-import { calculateDiscount, canReserveCoupon, roundMoney } from './pricing';
+import { copSummary, calculateDiscount, canReserveCoupon, roundMoney } from './pricing';
 
 const RESERVATION_MINUTES = 30;
 
@@ -74,6 +74,7 @@ export async function createReservedOrder(input: CreateOrderInput): Promise<Crea
 
     const enrichedItems: OrderItem[] = [];
     let subtotalUsd = 0;
+    let subtotalCop = 0;
     const exchangeRate = await getNumericSetting(client, 'usd_to_cop', 0)
       || Number((await client.query('SELECT usd_to_cop FROM exchange_rates ORDER BY id DESC LIMIT 1')).rows[0]?.usd_to_cop)
       || 4100;
@@ -123,6 +124,10 @@ export async function createReservedOrder(input: CreateOrderInput): Promise<Crea
       const preventaAmount = isPreventa
         ? roundMoney(priceUsd * (Number(product.preventa_percent) / 100))
         : undefined;
+      const unitCop=Number(variant?.price_cop ?? (variant?.price_usd!=null?Math.round(priceUsd*exchangeRate):product.price_cop));
+      if(!Number.isSafeInteger(unitCop)||unitCop<=0)throw new OrderInputError('Precio en pesos no disponible.');
+      if(item.is_preventa&&!isPreventa)throw new OrderInputError('Esta preventa ya terminó. Actualiza la bolsa.');
+      subtotalCop+=(isPreventa?Math.round(unitCop*Number(product.preventa_percent)/100):unitCop)*item.quantity;
       const chargedUnitPrice = preventaAmount ?? priceUsd;
       const imageResult = await client.query(
         `SELECT url FROM product_images WHERE product_id = $1
@@ -178,7 +183,9 @@ export async function createReservedOrder(input: CreateOrderInput): Promise<Crea
       : await getNumericSetting(client, zone === 'colombia' ? 'shipping_colombia_usd' : 'shipping_international_usd', zone === 'colombia' ? 5 : 30);
     const discountUsd = calculateDiscount(subtotalUsd, coupon && { type: coupon.type, value: Number(coupon.value) });
     const totalUsd = roundMoney(Math.max(0, subtotalUsd + shippingUsd - discountUsd));
-    const totalCop = Math.round(totalUsd * exchangeRate);
+    const totalCop = copSummary(subtotalCop,shippingUsd,exchangeRate,coupon && {type:coupon.type,value:Number(coupon.value)}).total;
+    if(totalCop<=0||!Number.isSafeInteger(totalCop))throw new OrderInputError('Total inválido.');
+    if(input.expected_cop!==undefined && input.expected_cop!==totalCop)throw new OrderInputError('El total cambió. Actualiza la bolsa antes de pagar.',409);
 
     const year = new Date().getUTCFullYear();
     const sequence = await client.query(
@@ -202,10 +209,10 @@ export async function createReservedOrder(input: CreateOrderInput): Promise<Crea
         customer_name, customer_email, customer_phone, customer_country,
         shipping_line1, shipping_line2, shipping_city, shipping_state, shipping_postal,
         shipping_country, shipping_country_code, shipping_zone,
-        subtotal_usd, shipping_usd, discount_usd, total_usd, total_cop, coupon_code
+        subtotal_usd, shipping_usd, discount_usd, total_usd, total_cop, coupon_code, checkout_provider
       ) VALUES (
         $1,$2,'pending','pending','reserved',$3,NOW() + INTERVAL '30 minutes',
-        $4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22
+        $4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,'mercadopago'
       )`,
       [
         orderId, orderNumber, publicTokenHash,

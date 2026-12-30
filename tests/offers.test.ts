@@ -12,3 +12,11 @@ it('valida plazos, descuento y depósito',()=>{
   expect(prepareOffer({delivery_type:'ayer'})).toBeTruthy()
   expect(prepareOffer({preventa_enabled:true,preventa_percent:105})).toBeTruthy()
 })
+
+import {copSummary} from '../src/modules/orders/pricing'
+it('respeta pesos fijos al sumar envío y aplicar cupones',()=>{
+ expect(copSummary(86999,5,4123).total).toBe(107614)
+ expect(copSummary(86999,5,4123,{type:'percentage',value:15}).total).toBe(94564)
+ expect(copSummary(86999,5,4123,{type:'fixed',value:1}).total).toBe(103491)
+ expect(copSummary(86999,5,4123,{type:'free_shipping',value:0}).total).toBe(86999)
+})
