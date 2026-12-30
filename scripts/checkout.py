@@ -32,4 +32,32 @@ with sync_playwright() as pw:
  p.wait_for_url('https://www.mercadopago.com.co/**')
  assert len(calls)==1
  print('::notice::Paso de prueba al proveedor interceptado',calls[0]['expected_cop'],'COP')
+ p.goto(root+'/',wait_until='domcontentloaded')
+ p.wait_for_selector('.jarvis .j-books h3 a',timeout=12000)
+ print('::notice::Novedades',p.locator('.j-books h3').count())
+ for w,h in [(390,844),(1360,740)]:
+  p.set_viewport_size({'width':w,'height':h})
+  print('::notice::Pantalla',w,p.evaluate('document.documentElement.scrollWidth'))
+  assert p.evaluate('document.documentElement.scrollWidth')<=w
+  assert p.locator('input[name=message]').bounding_box()['y']<h
+ assert not p.locator('a[href="/admin"]').count()
+ p.get_by_role('button',name='Carrito (1)').click()
+ assert p.locator('.jarvis footer a').get_attribute('href')=='/checkout'
+ p.get_by_role('button',name='← Productos').click()
+ with p.expect_response('**/api/tienda/chat',timeout=40000) as reply:
+  p.locator('input[name=message]').fill('Batman')
+  p.locator('input[name=message]').press('Enter')
+ result=reply.value.json()
+ print('::notice::Jarvis',reply.value.status,len(result.get('products',[])),result.get('text','')[:125])
+ assert reply.value.ok and result['products'] and result['text']
+ p.locator('.j-books h3 a').filter(has_text='Batman').first.click()
+ p.wait_for_selector('.edition h1')
+ print('::notice::Ficha integrada',p.locator('.edition h1').inner_text())
+ p.locator('.edition .edition-cart').click()
+ p.get_by_role('button',name='Carrito (2)').click()
+ p.locator('.jarvis footer a').click()
+ p.wait_for_url('**/checkout')
+ p.wait_for_selector('.cart-line')
+ assert len(calls)==1
+ print('::notice::Carrito compartido y checkout real accesible sin enviar pedidos')
  b.close()
