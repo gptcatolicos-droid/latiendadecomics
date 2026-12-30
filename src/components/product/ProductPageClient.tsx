@@ -177,7 +177,8 @@ export default function ProductPageClient({product,preview,onBack}:{product:Prod
       <div className="edition-grid">
         {currentImg&&<div className="edition-gallery">
           <button className="edition-zoom" onClick={()=>zoom.current?.showModal()} aria-label="Ampliar portada">
-            <img src={currentImg.url} alt={product.title}/>
+            <img src={currentImg.url} alt={product.title} fetchPriority="high"/>
+            <span className="edition-expand" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6M10 7v6"/></svg></span>
           </button>
           {images.length>1&&<div className="edition-thumbs">{images.map((im,index)=>
             <button key={im.id} aria-label={'Foto '+(index+1)} aria-pressed={activeImg===index} onClick={()=>setActiveImg(index)}><img alt="" src={im.url}/></button>)}</div>}
