@@ -4,6 +4,7 @@ import { withTransaction } from '@/lib/db';
 import type { PaymentProviderStatus } from './provider';
 
 export interface VerifiedPayment {
+  provider?: 'bold'|'paypal'|'mercadopago';
   id: string | number;
   status?: string | null;
   external_reference?: string | null;
@@ -13,14 +14,17 @@ export interface VerifiedPayment {
   metadata?: Record<string, unknown> | null;
 }
 
-export function paymentMatchesOrder(payment: VerifiedPayment, order: { id: string; total_usd: unknown }) {
+export function paymentMatchesOrder(payment: VerifiedPayment, order: { id: string; total_usd: unknown; total_cop?: unknown; checkout_provider?: string }) {
   const amount = Number(payment.transaction_amount);
-  const expected = Number(order.total_usd);
+  const provider = payment.provider || 'mercadopago';
+  if ((order.checkout_provider || 'mercadopago') !== provider) return false;
+  const currency = order.checkout_provider && provider !== 'paypal' ? 'COP' : 'USD';
+  const expected = Number(currency === 'COP' ? order.total_cop : order.total_usd);
   return payment.external_reference === order.id
-    && payment.currency_id === 'USD'
+    && payment.currency_id === currency
     && Number.isFinite(amount)
     && Number.isFinite(expected)
-    && Math.abs(amount - expected) <= 0.01;
+    && expected > 0 && amount === expected;
 }
 
 function normalizePaymentStatus(status?: string | null): PaymentProviderStatus {
@@ -38,9 +42,9 @@ async function recordTransaction(client: PoolClient, payment: VerifiedPayment, o
   const amountMinor = currency === 'COP' ? Math.round(amount) : Math.round(amount * 100);
   await client.query(`INSERT INTO payment_transactions
     (id,order_id,provider,external_id,status,provider_status,amount_minor,currency,payment_method,occurred_at)
-    VALUES($1,$2,'mercadopago',$3,$4,$5,$6,$7,$8,NOW())
+    VALUES($1,$2,$9,$3,$4,$5,$6,$7,$8,NOW())
     ON CONFLICT(provider,external_id) DO UPDATE SET order_id=COALESCE(EXCLUDED.order_id,payment_transactions.order_id),status=EXCLUDED.status,provider_status=EXCLUDED.provider_status,amount_minor=EXCLUDED.amount_minor,currency=EXCLUDED.currency,payment_method=EXCLUDED.payment_method,updated_at=NOW()`,
-    [randomUUID(), orderId, String(payment.id), status, payment.status || null, amountMinor, currency, payment.payment_type_id || null]);
+    [randomUUID(), orderId, String(payment.id), status, payment.status || null, amountMinor, currency, payment.payment_type_id || null, payment.provider || 'mercadopago']);
 }
 
 async function releaseReservations(client: PoolClient, orderId: string) {
@@ -125,10 +129,14 @@ export async function applyMercadoPagoPayment(payment: VerifiedPayment, eventId:
       return { order: null, sendConfirmation: false };
     }
 
+    if (order.checkout_provider && order.checkout_provider !== (payment.provider || 'mercadopago')) {
+      await client.query("UPDATE payment_webhook_events SET status='ignored',processed_at=NOW() WHERE id=$1",[eventId]);
+      return {order:null,sendConfirmation:false};
+    }
     if (!paymentMatchesOrder(payment, order)) {
       await recordTransaction(client, payment, order.id, 'needs_review');
       await client.query(
-        `UPDATE orders SET payment_status = 'needs_review', updated_at = NOW() WHERE id = $1`,
+        `UPDATE orders SET payment_status = 'needs_review', updated_at = NOW() WHERE id = $1 AND payment_status <> 'approved'`,
         [order.id]
       );
       await client.query(
@@ -139,7 +147,7 @@ export async function applyMercadoPagoPayment(payment: VerifiedPayment, eventId:
     }
 
     const paymentId = String(payment.id);
-    const method = payment.payment_type_id || 'mercadopago';
+    const method = payment.payment_type_id || payment.provider || 'mercadopago';
     let sendConfirmation = false;
     let paymentCompleted = false;
 
@@ -199,9 +207,9 @@ export async function applyMercadoPagoPayment(payment: VerifiedPayment, eventId:
     if (paymentCompleted) {
       await client.query(
         `INSERT INTO commerce_events (event_name,source,entity_type,entity_id,properties)
-         VALUES ('payment_completed','mercadopago','order',$1,$2::jsonb),
+         VALUES ('payment_completed',$3,'order',$1,$2::jsonb),
                 ('purchase_completed','store','order',$1,$2::jsonb)`,
-        [order.id, JSON.stringify({ paymentId, amount: Number(payment.transaction_amount), currency: payment.currency_id || 'USD' })]
+        [order.id, JSON.stringify({ paymentId, amount: Number(payment.transaction_amount), currency: payment.currency_id || 'USD' }),payment.provider || 'mercadopago']
       );
     }
 

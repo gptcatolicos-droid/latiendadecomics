@@ -3,6 +3,8 @@ import { z } from 'zod';
 const cleanText = (min: number, max: number) => z.string().trim().min(min).max(max);
 
 export const createOrderSchema = z.object({
+  payment_provider: z.enum(['mercadopago','bold','paypal']).optional(),
+  expected_total: z.number().positive().optional(),
   customer: z.object({
     name: cleanText(2, 120),
     email: z.string().trim().email().max(254).transform(value => value.toLowerCase()),

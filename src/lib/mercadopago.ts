@@ -20,8 +20,8 @@ export async function createPaymentPreference(order: Order, publicToken: string)
     id: order.id,
     title: `Pedido ${order.order_number} · La Tienda de Comics`,
     quantity: 1,
-    unit_price: Number(order.total_usd.toFixed(2)),
-    currency_id: 'USD',
+    unit_price: Number(order.total_cop),
+    currency_id: 'COP',
     picture_url: `${SITE_URL}/images/placeholder.jpg`,
   }];
 

@@ -33,7 +33,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   await query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS show_coupon_banner BOOLEAN DEFAULT FALSE`).catch(() => {});
 
   const priceUSD = body.price_usd != null ? parseFloat(body.price_usd) : null;
-  const priceOldUSD = body.price_old_usd != null ? parseFloat(body.price_old_usd) : null;
+  const priceOldUSD = body.price_old_usd != null ? parseFloat(body.price_old_usd) || null : null;
   const priceCop = body.price_cop != null ? parseInt(body.price_cop) 
     : (priceUSD ? Math.round(priceUSD * 4100) : null);
 
@@ -54,6 +54,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 
   if (body.title !== undefined) addCoalesce('title', body.title);
   if (body.description !== undefined) addCoalesce('description', body.description);
+  if (typeof body.fixed_cop==='boolean') add('fixed_cop',body.fixed_cop);
   if (priceUSD !== null) addCoalesce('price_usd', priceUSD);
   if (priceCop !== null) addCoalesce('price_cop', priceCop);
   if (body.price_usd_original !== undefined) add('price_usd_original', parseFloat(body.price_usd_original) || null);

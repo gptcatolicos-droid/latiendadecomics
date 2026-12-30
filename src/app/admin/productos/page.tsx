@@ -18,7 +18,8 @@ export default function AdminProductsPage() {
   const [editRow, setEditRow] = useState<string|null>(null);
   const [editData, setEditData] = useState({ price_cop: '', price_old_cop: '', stock: '' });
   const [saving, setSaving] = useState<string|null>(null);
-  const USD_COP = 4100;
+  const [USD_COP,setRate]=useState(4100);
+  useEffect(()=>{fetch('/api/exchange-rate').then(r=>r.json()).then(data=>{if(Number(data.data?.usd_to_cop)>0)setRate(Number(data.data.usd_to_cop))})},[]);
 
   async function load() {
     setLoading(true);
@@ -80,7 +81,7 @@ export default function AdminProductsPage() {
     const oldUSD = oldCOP ? Math.round(oldCOP / USD_COP * 100) / 100 : null;
     await fetch('/api/products/' + id, {
       method: 'PUT', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ price_usd: priceUSD, price_cop: priceCOP, price_old_usd: oldUSD, stock: parseInt(editData.stock) || 1 }),
+      body: JSON.stringify({ price_usd: priceUSD, price_cop: priceCOP, price_old_usd: oldUSD, fixed_cop:true, stock: Number(editData.stock) }),
     });
     setSaving(null); setEditRow(null); load();
   }
@@ -97,12 +98,12 @@ export default function AdminProductsPage() {
       const priceUSD = priceMode === 'cop' ? Math.round(num / USD_COP * 100) / 100 : parseFloat(bulkVal);
       const priceCOP = priceMode === 'cop' ? num : Math.round(parseFloat(bulkVal) * USD_COP);
       for (const id of Array.from(selected)) {
-        await fetch('/api/products/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ price_usd: priceUSD, price_cop: priceCOP }) });
+        await fetch('/api/products/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ price_usd: priceUSD, price_cop: priceCOP, fixed_cop: priceMode==="cop" }) });
       }
       setSelected(new Set()); setBulkVal(''); load(); return;
     }
     if (bulkAction === 'publish' || bulkAction === 'draft') {
-      for (const id of Array.from(selected)) await fetch('/api/products/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: bulkAction }) });
+      for (const id of Array.from(selected)) await fetch('/api/products/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: bulkAction==="publish"?"published":"draft" }) });
       setSelected(new Set()); load();
     }
   }

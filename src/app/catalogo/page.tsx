@@ -17,8 +17,7 @@ function CatalogoContent() {
     { value: '', label: 'Todo' },
     { value: 'comics', label: 'Cómics' },
     { value: 'manga', label: 'Manga' },
-    { value: 'figuras', label: 'Figuras' },
-    { value: 'accesorios', label: 'Accesorios' },
+    { value: 'libros', label: 'Libros' },
   ];
 
   useEffect(() => {

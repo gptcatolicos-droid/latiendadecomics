@@ -145,3 +145,13 @@ body { font-family: var(--font-global, 'Inter', sans-serif); color: var(--color-
   background-size: var(--site-bg-size, 6px 6px);
   background-attachment: fixed;
 }
+
+@font-face{font-family:Montserrat;src:url('/fonts/montserrat-latin-400-normal.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Montserrat;src:url('/fonts/montserrat-latin-700-normal.woff2') format('woff2');font-weight:700;font-display:swap}
+body,body *{font-family:Montserrat,sans-serif!important}
+.help-shop{max-width:680px;margin:7vh auto;padding:24px;line-height:1.6;overflow-wrap:anywhere}
+.help-shop h1{margin:25px 0;font-size:36px;letter-spacing:-1px}
+.help-shop p,.help-shop section{margin:20px 0}
+.help-shop a{color:#c10e20;font-weight:700}
+.help-shop input,.help-shop button{padding:14px;border-radius:25px;border:1px solid #ccc;font-size:16px;max-width:100%}
+.help-shop button{background:#cb1122;color:white;font-weight:700;border:none;margin:8px}

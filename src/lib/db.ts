@@ -200,7 +200,7 @@ export async function ensureInit() {
   const defaults: Record<string, string> = {
     shipping_colombia_usd: '5',
     shipping_international_usd: '30',
-    default_margin_percent: '25',
+    default_margin_percent: '48',
     preventa_default_percent: '30',
     store_name: 'La Tienda de Comics',
   };

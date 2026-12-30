@@ -17,28 +17,14 @@ export default function ConfiguracionPage() {
   }, []);
 
   async function recalcPrices() {
-    const margin = parseFloat(settings.default_margin_percent || '10');
-    const rate = parseFloat(settings.usd_to_cop || '4100');
-    if (!confirm(`¿Aplicar tasa ${rate} COP/USD a todos los productos?\n\nEsto actualiza el precio en COP de todos los productos usando la tasa actual.`)) return;
+    const rate = Number(settings.usd_to_cop);
+    if (!(rate>0) || !confirm(`¿Aplicar la tasa de ${rate} COP/USD a los productos con precio automático? Los precios fijos se conservan.`)) return;
     setRecalcLoading(true);
     try {
-      const res = await fetch('/api/products?limit=500&status=all');
-      const data = await res.json();
-      const products = data.data?.items || [];
-      let updated = 0;
-      for (const p of products) {
-        const priceUSD = parseFloat(p.price_usd);
-        if (!priceUSD) continue;
-        const newCop = Math.round(priceUSD * rate);
-        const r = await fetch('/api/products/' + p.id, {
-          method: 'PUT', 
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ price_cop: newCop }),
-        });
-        const d = await r.json();
-        if (d.success) updated++;
-      }
-      alert(`✓ ${updated} productos actualizados con tasa ${rate} COP/USD`);
+      const res = await fetch('/api/exchange-rate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({manual:true,usd_to_cop:rate})});
+      const result=await res.json();
+      if(!result.success)throw Error(result.error);
+      alert(`${result.updated} precios actualizados`);
     } catch (e) {
       alert('Error al recalcular: ' + e);
     }
@@ -56,9 +42,10 @@ export default function ConfiguracionPage() {
   }
 
   async function updateRates() {
-    const r = await fetch('/api/exchange-rate', { method: 'POST' });
+    const r = await fetch('/api/exchange-rate', { method: 'POST', body:'{}' });
     const d = await r.json();
     if (d.success) setSettings(prev => ({ ...prev, usd_to_cop: d.data?.usd_to_cop }));
+    else alert(d.error);
   }
 
   const inp = (key: string, placeholder?: string) => ({
@@ -122,7 +109,7 @@ export default function ConfiguracionPage() {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
           <div>
             <label style={labelStyle}>Margen por defecto (%)</label>
-            <input type="number" {...inp('default_margin_percent', '25')} style={inputStyle} />
+            <input type="number" {...inp('default_margin_percent', '48')} style={inputStyle} />
           </div>
           <div>
             <label style={labelStyle}>Tasa USD → COP</label>
@@ -131,7 +118,7 @@ export default function ConfiguracionPage() {
         </div>
         <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
           <button onClick={updateRates} style={{ padding: '8px 18px', background: '#f5f5f5', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 600, color: '#555', cursor: 'pointer', fontFamily: 'inherit' }}>
-            Actualizar tasa automaticamente
+            Actualizar precios automáticos con la TRM vigente
           </button>
           <button onClick={recalcPrices} disabled={recalcLoading} style={{ padding: '8px 18px', background: recalcLoading ? '#ccc' : '#0D0D0D', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 600, color: 'white', cursor: recalcLoading ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}>
             {recalcLoading ? 'Recalculando...' : '↻ Aplicar margen a todos los productos'}

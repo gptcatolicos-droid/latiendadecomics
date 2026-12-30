@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next';
 import { CHARACTERS } from '@/lib/characters-data';
 
+export const dynamic='force-dynamic';
 const BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.latiendadecomics.com';
 
 const GALLERY_SLUGS = [
@@ -19,11 +20,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
 
   const corePages: MetadataRoute.Sitemap = [
+    {url:BASE+'/contacto'},
     { url: BASE, lastModified: now, priority: 1.0, changeFrequency: 'daily' },
     { url: `${BASE}/catalogo`, lastModified: now, priority: 0.95, changeFrequency: 'daily' },
     { url: `${BASE}/catalogo?categoria=comics`, lastModified: now, priority: 0.9, changeFrequency: 'daily' },
     { url: `${BASE}/catalogo?categoria=manga`, lastModified: now, priority: 0.9, changeFrequency: 'daily' },
-    { url: `${BASE}/catalogo?categoria=figuras`, lastModified: now, priority: 0.85, changeFrequency: 'weekly' },
     { url: `${BASE}/blog`, lastModified: now, priority: 0.95, changeFrequency: 'daily' },
     { url: `${BASE}/blog/marvel`, lastModified: now, priority: 0.9, changeFrequency: 'weekly' },
     { url: `${BASE}/blog/dc`, lastModified: now, priority: 0.9, changeFrequency: 'weekly' },
@@ -56,7 +57,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000)),
     ]);
     const r = await dbQuery(
-      `SELECT slug, updated_at FROM products WHERE status = 'published' AND slug IS NOT NULL ORDER BY updated_at DESC LIMIT 1000`,
+      `SELECT slug, updated_at FROM products WHERE status = 'published' AND slug IS NOT NULL AND category !~* 'figura|funko|toy|merch|estatua|collectible|accesorio' ORDER BY updated_at DESC`,
       []
     );
     productPages = r.rows.map((p: any) => ({

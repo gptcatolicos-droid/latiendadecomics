@@ -48,7 +48,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   return <div className="admin-shell">
     <aside className={`admin-sidebar ${menuOpen ? 'is-open' : ''}`}>
       <div className="admin-brand">
-        <Link href="/admin" aria-label="La Tienda de Comics — Admin"><span className="admin-brand-mark">TC</span><span><strong>La Tienda</strong><small>Commerce OS</small></span></Link>
+        <Link href="/admin" aria-label="La Tienda de Comics — Admin"><span className="admin-brand-mark">TC</span><span><strong>La Tienda</strong><small>Administración</small></span></Link>
         <button className="admin-sidebar-close" onClick={() => setMenuOpen(false)} aria-label="Cerrar menú"><AdminIcon name="close"/></button>
       </div>
       <nav className="admin-nav" aria-label="Administración">{ADMIN_NAV.map(group => <div className="admin-nav-group" key={group.label}>
@@ -64,14 +64,14 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           </Link>;
         })}
       </div>)}</nav>
-      <div className="admin-sidebar-footer"><button onClick={logout}><AdminIcon name="logout" size={17}/><span>Cerrar sesión</span></button><small>AI Commerce OS · v1</small></div>
+      <div className="admin-sidebar-footer"><button onClick={logout}><AdminIcon name="logout" size={17}/><span>Cerrar sesión</span></button><small>AI Administración · v1</small></div>
     </aside>
     {menuOpen && <button className="admin-sidebar-backdrop" aria-label="Cerrar menú" onClick={() => setMenuOpen(false)}/>}
     <div className="admin-workspace">
       <header className="admin-topbar">
         <button className="admin-menu-button" onClick={() => setMenuOpen(true)} aria-label="Abrir menú"><AdminIcon name="menu"/></button>
         <button className="admin-search-trigger" onClick={() => setCommandOpen(true)}><AdminIcon name="search" size={17}/><span>Buscar o ir a…</span><kbd>⌘ K</kbd></button>
-        <div className="admin-topbar-actions"><span className="admin-status-dot"><i/> Operación en línea</span><Link href="/" target="_blank">Ver tienda <AdminIcon name="arrow" size={14}/></Link></div>
+        <div className="admin-topbar-actions"><span className="admin-status-dot"><i/> Tienda</span><Link href="/" target="_blank">Ver tienda <AdminIcon name="arrow" size={14}/></Link></div>
       </header>
       <main className="admin-main">{children}</main>
     </div>

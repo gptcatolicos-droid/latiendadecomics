@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useCart } from '@/hooks/useCart';
+import {openBoldCheckout} from '@/lib/boldSdk';
 import Image from 'next/image';
 
 const COUNTRIES = [
@@ -16,8 +17,11 @@ const COUNTRIES = [
 ];
 
 export default function CheckoutPage() {
+  const [methods,setMethods]=useState({bold:false,mercadopago:false,paypal:false});
+  const [alternative,setAlternative]=useState(false);
+  useEffect(()=>{fetch('/api/payments/options').then(r=>r.json()).then(setMethods).catch(()=>{})},[]);
   const [pricing, setPricing] = useState({ exchangeRate: 4100, colombiaShippingUsd: 5, internationalShippingUsd: 30 });
-  
+
   useEffect(() => {
     Promise.all([
       fetch('/api/exchange-rate').then(r => r.json()),
@@ -25,8 +29,8 @@ export default function CheckoutPage() {
     ]).then(([exchange, settings]) => {
       setPricing({
         exchangeRate: Number(exchange?.data?.usd_to_cop) || 4100,
-        colombiaShippingUsd: Number(settings.shipping_colombia_usd) || 5,
-        internationalShippingUsd: Number(settings.shipping_international_usd) || 30,
+        colombiaShippingUsd: Number(settings.shipping_colombia_usd ?? 5),
+        internationalShippingUsd: Number(settings.shipping_international_usd ?? 30),
       });
     }).catch(() => {});
   }, []);
@@ -116,7 +120,11 @@ export default function CheckoutPage() {
     : couponApplied.type === 'free_shipping' ? shippingUsd : 0
     : 0;
   const total = Math.max(0, subtotal + shippingUsd - discount);
-  const totalCop = Math.round(total * pricing.exchangeRate);
+  const provider=zone!=='colombia'?'paypal':methods.bold&&!alternative?'bold':'mercadopago';
+  const subtotalCop=cart.reduce((s,i)=>s+Number(i.price_cop)*i.quantity,0);
+  const discountCop=couponApplied?.type==='percentage'?Math.round(subtotalCop*couponApplied.value/100):Math.round(discount*pricing.exchangeRate);
+  const totalCop=subtotalCop+Math.round(shippingUsd*pricing.exchangeRate)-discountCop;
+  const display=(cop:number,usd:number)=>zone==='colombia'?'$'+cop.toLocaleString('es-CO')+' COP':'US$ '+usd.toFixed(2);
 
   const applyCoupon = async () => {
     setCouponError('');
@@ -147,6 +155,7 @@ export default function CheckoutPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          payment_provider:provider,expected_total:zone==='colombia'?totalCop:Number(total.toFixed(2)),
           customer: { name: form.name, email: form.email, phone: form.phone, country },
           shipping_address: {
             line1: form.line1, city: form.city, postal_code: form.postal,
@@ -168,16 +177,9 @@ export default function CheckoutPage() {
       });
       const data = await r.json();
       if (!data.success) { setError(data.error || 'Error al crear el pedido'); return; }
-      // Redirect to MercadoPago
-      if (data.data.payment_init_point) {
-        window.location.href = data.data.payment_init_point;
-      } else {
-        clearCart();
-        if (typeof window !== 'undefined' && (window as any).trackPurchase) {
-          (window as any).trackPurchase({ order_number: data.data.order_number, total_usd: data.data.total_usd });
-        }
-        window.location.href = `/confirmacion/${data.data.order_id}`;
-      }
+      if(data.data.bold) await openBoldCheckout(data.data.bold);
+      else if(data.data.payment_init_point) window.location.assign(data.data.payment_init_point);
+      else setError('No se pudo abrir el pago.');
     } catch (e: any) {
       setError('Error de conexión. Por favor intenta de nuevo.');
     } finally {
@@ -248,7 +250,7 @@ export default function CheckoutPage() {
                 {item.variant_title && <div style={{ fontSize: 11, color: '#666', marginTop: 2 }}>{item.variant_title}</div>}
                 <div style={{ fontSize: 10, color: '#999', marginTop: 2 }}>✦ Jarvis IA</div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: '#CC0000' }}>${Math.round((item.price_usd || 0) * pricing.exchangeRate).toLocaleString('es-CO')} COP</div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: '#CC0000' }}>{display(item.price_cop,item.price_usd)}</div>
                   <button
                     onClick={() => {
                       const updated = cart.filter((_, j) => j !== i);
@@ -367,9 +369,9 @@ export default function CheckoutPage() {
         {/* Total */}
         <div style={{ background: 'white', border: '1px solid #E8E8E8', borderRadius: 14, padding: 16 }}>
           {[
-            { l: 'Subtotal', v: `$${Math.round(subtotal * pricing.exchangeRate).toLocaleString('es-CO')} COP` },
+            { l: 'Subtotal', v: display(subtotalCop,subtotal) },
             { l: `Envío ${zone === 'colombia' ? 'Colombia' : 'Internacional'}`, v: zone === 'colombia' ? `$${Math.round(shippingUsd * pricing.exchangeRate).toLocaleString('es-CO')} COP` : `$${shippingUsd.toFixed(2)} USD` },
-            ...(discount > 0 ? [{ l: 'Descuento', v: `-$${Math.round(discount * pricing.exchangeRate).toLocaleString('es-CO')} COP` }] : []),
+            ...(discount > 0 ? [{ l: 'Descuento', v: '-'+display(discountCop,discount) }] : []),
           ].map(row => (
             <div key={row.l} style={{ display: 'flex', justifyContent: 'space-between', padding: '5px 0', fontSize: 13, color: '#999' }}>
               <span>{row.l}</span><span>{row.v}</span>
@@ -377,10 +379,10 @@ export default function CheckoutPage() {
           ))}
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 17, fontWeight: 700, paddingTop: 12, borderTop: '1.5px solid #E8E8E8', marginTop: 8 }}>
             <span>Total</span>
-            <span style={{ color: '#CC0000' }}>${totalCop.toLocaleString('es-CO')} COP</span>
+            <span style={{ color: '#CC0000' }}>{display(totalCop,total)}</span>
           </div>
           <div style={{ fontSize: 11, color: '#999', textAlign: 'right', marginTop: 4 }}>
-            ≈ ${total.toFixed(2)} USD
+
           </div>
         </div>
 
@@ -391,8 +393,9 @@ export default function CheckoutPage() {
           </div>
         )}
 
-        {/* Pay button */}
-        <button onClick={handleSubmit} disabled={loading} style={{
+         {zone==='colombia' && methods.bold && methods.mercadopago && <label>Medio de pago <select value={alternative?'mp':'card'} onChange={e=>setAlternative(e.target.value==='mp')}><option value="card">Tarjeta y otros medios</option><option value="mp">Mercado Pago</option></select></label>}
+        {!methods[provider]&&<p>El pago para este destino aún no está habilitado.</p>}
+        <button onClick={handleSubmit} disabled={loading||!methods[provider]} style={{
           width: '100%', padding: 17, background: loading ? '#888' : '#CC0000',
           border: 'none', color: 'white', fontSize: 16, fontWeight: 800,
           borderRadius: 14, fontFamily: 'inherit', cursor: loading ? 'default' : 'pointer',
@@ -402,7 +405,7 @@ export default function CheckoutPage() {
           {loading ? 'Procesando...' : (
             <>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-              Pagar ${totalCop.toLocaleString('es-CO')} COP con MercadoPago
+              Comprar
             </>
           )}
         </button>

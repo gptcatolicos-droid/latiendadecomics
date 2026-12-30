@@ -8,7 +8,7 @@ function getResend() {
 
 const FROM_TRANSACTIONAL = 'La Tienda de Comics <superpoder@latiendadecomics.com>';
 const FROM_CONTACT = 'La Tienda de Comics <superpoder@latiendadecomics.com>';
-const SITE = 'https://latiendadecomics.com';
+const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.latiendadecomics.com';
 
 function escapeHtml(value: unknown) {
   return String(value ?? '')
@@ -63,7 +63,7 @@ export async function sendOrderConfirmation(order: Order) {
             <div style="border-top:1px solid #E8E8E8;margin-top:8px">
               <div style="${styles.row}"><span>Envío</span><span>$${order.shipping_usd.toFixed(2)}</span></div>
               ${order.discount_usd > 0 ? `<div style="${styles.row}"><span>Descuento</span><span>-$${order.discount_usd.toFixed(2)}</span></div>` : ''}
-              <div style="${styles.total}"><span>Total</span><span style="color:#CC0000">$${order.total_usd.toFixed(2)} USD</span></div>
+              <div style="${styles.total}"><span>Total</span><span style="color:#CC0000">${order.shipping_zone==='colombia'?'$'+order.total_cop.toLocaleString('es-CO')+' COP':'US$ '+order.total_usd.toFixed(2)}</span></div>
             </div>
           </div>
 
@@ -74,7 +74,7 @@ export async function sendOrderConfirmation(order: Order) {
 
           <p style="${styles.p}">Te enviaremos otro email con el número de tracking cuando despachemos. Si tienes preguntas escríbenos a <a href="mailto:superpoder@latiendadecomics.com" style="color:#CC0000">superpoder@latiendadecomics.com</a></p>
 
-          <a href="${SITE}" style="${styles.btn}">Seguir buscando →</a>
+          <a href="${SITE}/mis-pedidos" style="${styles.btn}">Mis pedidos →</a>
         </div>
         <div style="${styles.footer}">
           © La Tienda de Comics · Bogotá, Colombia<br>
@@ -109,7 +109,7 @@ export async function sendTrackingNotification(order: Order) {
             <p style="font-size:12px;color:#999;margin:4px 0 0">Transportista: ${escapeHtml(order.tracking_carrier || 'USPS')}</p>
           </div>
 
-          <p style="${styles.p}">Puedes rastrear tu paquete en el sitio web de ${order.tracking_carrier || 'USPS'} con el número de tracking de arriba. Tiempo estimado de entrega: ${order.shipping_zone === 'colombia' ? '6–10' : '8–15'} días hábiles desde el despacho.</p>
+          <p style="${styles.p}">Puedes rastrear tu paquete en el sitio web de ${escapeHtml(order.tracking_carrier || 'USPS')} con el número de tracking de arriba. Tiempo estimado de entrega: ${order.shipping_zone === 'colombia' ? '6–10' : '8–15'} días hábiles desde el despacho.</p>
 
           <p style="${styles.p}">¿Preguntas? Escríbenos a <a href="mailto:superpoder@latiendadecomics.com" style="color:#CC0000">superpoder@latiendadecomics.com</a></p>
         </div>

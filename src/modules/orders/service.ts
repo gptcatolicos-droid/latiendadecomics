@@ -72,9 +72,8 @@ export async function createReservedOrder(input: CreateOrderInput): Promise<Crea
     );
 
     const enrichedItems: OrderItem[] = [];
-    let subtotalUsd = 0;
-    const exchangeRate = await getNumericSetting(client, 'usd_to_cop', 0)
-      || Number((await client.query('SELECT usd_to_cop FROM exchange_rates ORDER BY id DESC LIMIT 1')).rows[0]?.usd_to_cop)
+    let subtotalUsd = 0, subtotalCop = 0;
+    const exchangeRate = Number((await client.query('SELECT usd_to_cop FROM exchange_rates ORDER BY id DESC LIMIT 1')).rows[0]?.usd_to_cop)
       || 4100;
 
     for (const item of mergedItems) {
@@ -83,7 +82,7 @@ export async function createReservedOrder(input: CreateOrderInput): Promise<Crea
         [item.product_id]
       );
       const product = productResult.rows[0];
-      if (!product || product.status !== 'published') {
+      if (!product || product.status !== 'published' || /figura|funko|toy|merch|estatua|collectible|accesorio/i.test(product.category)) {
         throw new OrderInputError(`Producto no disponible: ${item.product_id}`);
       }
 
@@ -123,6 +122,9 @@ export async function createReservedOrder(input: CreateOrderInput): Promise<Crea
         ? roundMoney(priceUsd * (Number(product.preventa_percent) / 100))
         : undefined;
       const chargedUnitPrice = preventaAmount ?? priceUsd;
+      const unitCop = Number((variant || product).price_cop) || Math.round(priceUsd * exchangeRate);
+      if (!(chargedUnitPrice > 0 && unitCop > 0)) throw new OrderInputError('Precio pendiente de revisión');
+      subtotalCop += item.quantity * (isPreventa ? Math.round(unitCop * Number(product.preventa_percent)/100) : unitCop);
       const imageResult = await client.query(
         `SELECT url FROM product_images WHERE product_id = $1
          ORDER BY is_primary DESC, sort_order ASC LIMIT 1`,
@@ -177,7 +179,13 @@ export async function createReservedOrder(input: CreateOrderInput): Promise<Crea
       : await getNumericSetting(client, zone === 'colombia' ? 'shipping_colombia_usd' : 'shipping_international_usd', zone === 'colombia' ? 5 : 30);
     const discountUsd = calculateDiscount(subtotalUsd, coupon && { type: coupon.type, value: Number(coupon.value) });
     const totalUsd = roundMoney(Math.max(0, subtotalUsd + shippingUsd - discountUsd));
-    const totalCop = Math.round(totalUsd * exchangeRate);
+    const discountCop = coupon?.type === 'percentage'
+      ? Math.round(subtotalCop * Math.min(100, Math.max(0, Number(coupon.value))) / 100)
+      : Math.min(subtotalCop, Math.round(discountUsd * exchangeRate));
+    const totalCop = subtotalCop - discountCop + Math.round(shippingUsd * exchangeRate);
+    const due = zone === 'colombia' ? totalCop : totalUsd;
+    if (!(due > 0) || (input.expected_total !== undefined && input.expected_total !== due))
+      throw new OrderInputError('El precio o el envío cambió. Actualiza la bolsa antes de pagar.',409);
 
     const year = new Date().getUTCFullYear();
     const sequence = await client.query(
@@ -193,7 +201,7 @@ export async function createReservedOrder(input: CreateOrderInput): Promise<Crea
        RETURNING next_value - 1 AS value`,
       [year, `LTC-${year}-%`]
     );
-    const orderNumber = `LTC-${year}-${String(sequence.rows[0].value).padStart(6, '0')}`;
+    const orderNumber = `LTC-${year}-${randomBytes(5).toString("hex").toUpperCase()}-${String(sequence.rows[0].value).padStart(6, '0')}`;
 
     await client.query(
       `INSERT INTO orders (
@@ -201,7 +209,7 @@ export async function createReservedOrder(input: CreateOrderInput): Promise<Crea
         customer_name, customer_email, customer_phone, customer_country,
         shipping_line1, shipping_line2, shipping_city, shipping_state, shipping_postal,
         shipping_country, shipping_country_code, shipping_zone,
-        subtotal_usd, shipping_usd, discount_usd, total_usd, total_cop, coupon_code
+        subtotal_usd, shipping_usd, discount_usd, total_usd, total_cop, coupon_code, checkout_provider
       ) VALUES (
         $1,$2,'pending','pending','reserved',$3,NOW() + INTERVAL '30 minutes',
         $4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22
@@ -212,7 +220,7 @@ export async function createReservedOrder(input: CreateOrderInput): Promise<Crea
         input.shipping_address.line1, input.shipping_address.line2 || null, input.shipping_address.city,
         input.shipping_address.state || null, input.shipping_address.postal_code || null,
         input.shipping_address.country, input.shipping_address.country_code, zone,
-        subtotalUsd, shippingUsd, discountUsd, totalUsd, totalCop, input.coupon_code || null,
+        subtotalUsd, shippingUsd, discountUsd, totalUsd, totalCop, input.coupon_code || null, input.payment_provider || 'mercadopago',
       ]
     );
 

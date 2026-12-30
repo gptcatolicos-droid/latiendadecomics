@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  experimental: { cpus: 2 },
   images: {
     // Allow any external domain — product images come from many CDNs
     remotePatterns: [

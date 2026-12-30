@@ -285,7 +285,7 @@ export default function ProductPageClient({ product }: { product: Product }) {
                 {!isNaN(priceUSD) && priceUSD > 0 ? `$${priceUSD.toFixed(2)} USD` : ''}
                 {product.price_old_usd && !isNaN(Number(product.price_old_usd)) && Number(product.price_old_usd) > 0 && <span style={{ marginLeft: 8, textDecoration: 'line-through', color: '#bbb', fontSize: 13 }}>${Number(product.price_old_usd).toFixed(2)}</span>}
               </div>
-              {!isAmazon && <div style={{ fontSize: 11, color: '#15803d', marginTop: 6, fontWeight: 600 }}>🚚 Envío Colombia: $5 USD · Internacional: $30 USD</div>}
+              {!isAmazon && <div style={{ fontSize: 11, color: '#15803d', marginTop: 6, fontWeight: 600 }}>Envío calculado según el destino</div>}
             </div>
           )}
 
@@ -302,33 +302,7 @@ export default function ProductPageClient({ product }: { product: Product }) {
           {!inStock && <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, padding: '8px 14px', marginBottom: 12, fontSize: 13, color: '#CC0000', fontWeight: 600 }}>Agotado temporalmente</div>}
 
           {/* CTAs */}
-          {isAmazon ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 14 }}>
-              {/* Botón Amazon — siempre visible, usa affiliate_url o fallback a supplier_url */}
-              <a
-                href={affiliateUrl || product.supplier_url || 'https://www.amazon.com'}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ display: 'block', textDecoration: 'none' }}
-              >
-                <img src="/amazon-btn-es.jpg" alt="Comprar en Amazon" style={{ width: '100%', height: 52, objectFit: 'contain', objectPosition: 'center', borderRadius: 10, display: 'block' }} />
-              </a>
-              {/* Qty + Comprar ahora (La Tienda) en rojo */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ display: 'inline-flex', border: '2px solid #CC0000', borderRadius: 8, overflow: 'hidden', flexShrink: 0 }}>
-                  <button onClick={() => setQty(q => Math.max(1, q - 1))} style={{ width: 36, height: 44, background: '#fff', border: 'none', fontSize: 18, cursor: 'pointer', fontFamily: 'inherit' }}>−</button>
-                  <span style={{ width: 40, textAlign: 'center', fontSize: 15, fontWeight: 700, lineHeight: '44px', background: '#fff' }}>{qty}</span>
-                  <button onClick={() => setQty(q => Math.min(25, effectiveStock === -1 ? q + 1 : Math.min(effectiveStock || 1, q + 1)))} style={{ width: 36, height: 44, background: '#fff', border: 'none', fontSize: 18, cursor: 'pointer', fontFamily: 'inherit' }}>+</button>
-                </div>
-                <button onClick={handleBuyNow} disabled={!inStock} className="ltc-btn-buy" style={{ flex: 1, padding: '12px 0', background: inStock ? 'var(--btn-buy-bg,var(--color-btn-buy-bg,#CC0000))' : '#ccc', border: 'var(--btn-buy-border,none)', color: 'white', fontSize: 15, fontWeight: 700, borderRadius: 'var(--btn-radius,10px)', cursor: inStock ? 'pointer' : 'not-allowed', fontFamily: 'inherit' }}>
-                  Comprar ahora →
-                </button>
-              </div>
-              <div style={{ display: 'flex', gap: 14, justifyContent: 'center', fontSize: 11, color: '#aaa' }}>
-                <span>🔒 Pago seguro</span><span>🏦 MercadoPago</span><span>📦 Envío garantizado</span>
-              </div>
-            </div>
-          ) : (
+          {true && (
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14 }}>
                 <span style={{ fontSize: 12, fontWeight: 600, color: '#888', textTransform: 'uppercase', letterSpacing: '.05em' }}>Cantidad</span>
@@ -348,7 +322,7 @@ export default function ProductPageClient({ product }: { product: Product }) {
                 </button>
               </div>
               <div style={{ display: 'flex', gap: 14, justifyContent: 'center', fontSize: 11, color: '#aaa', marginBottom: 20 }}>
-                <span>🔒 Pago seguro</span><span>🏦 MercadoPago</span><span>📦 Envío garantizado</span>
+                <span>🔒 Pago seguro</span>
               </div>
             </>
           )}

@@ -17,7 +17,7 @@ async function getOrder(orderId: string, token?: string) {
     await ensureInit();
     const result = await query(
       `SELECT id, order_number, status, payment_status, shipping_zone,
-       shipping_usd, discount_usd, total_usd
+       shipping_usd, discount_usd, total_usd, total_cop, checkout_provider, tracking_carrier, tracking_number
        FROM orders WHERE id = $1 AND public_token_hash = $2`,
       [orderId, hashPublicToken(token)]
     );
@@ -60,12 +60,12 @@ export default async function ConfirmacionPage({ params, searchParams }: {
   const title = approved ? '¡PAGO CONFIRMADO!' : failed ? 'PAGO NO COMPLETADO' : needsReview ? 'PAGO EN REVISIÓN' : 'PAGO EN PROCESO';
   const icon = approved ? '✅' : failed ? '❌' : needsReview ? '🔎' : '⏳';
   const message = approved
-    ? 'Tu pago fue verificado. Enviamos los detalles a tu correo.'
+    ? 'Tu pago fue verificado. Puedes consultar el envío en Mis pedidos.'
     : failed
       ? 'El pago no fue aprobado. Puedes regresar al checkout e intentarlo de nuevo.'
       : needsReview
         ? 'Recibimos el pago, pero necesitamos verificarlo antes de preparar el pedido.'
-        : 'Mercado Pago aún está procesando la transacción. Esta página mostrará la confirmación cuando el webhook sea verificado.';
+        : 'Estamos verificando tu pago. Actualiza la página para consultar el estado.';
 
   return (
     <main style={{ minHeight: '100vh', background: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px 20px' }}>
@@ -95,10 +95,11 @@ export default async function ConfirmacionPage({ params, searchParams }: {
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 17, fontWeight: 700, paddingTop: 12, borderTop: '1.5px solid #E8E8E8', marginTop: 8 }}>
             <span>Total</span>
-            <span style={{ color: '#CC0000' }}>${Number(order.total_usd).toFixed(2)} USD</span>
+            <span style={{ color: '#CC0000' }}>{order.checkout_provider && order.shipping_zone === 'colombia' ? '$'+Number(order.total_cop).toLocaleString('es-CO')+' COP' : '$'+Number(order.total_usd).toFixed(2)+' USD'}</span>
           </div>
         </div>
 
+        <p style={{marginBottom:24}}>{order.tracking_number&&<span>Guía de {order.tracking_carrier} · {order.tracking_number}<br/></span>}<Link href="/mis-pedidos">Mis pedidos</Link> · <Link href="/contacto">Contacto</Link></p>
         <Link href={failed ? '/checkout' : '/'} style={{
           display: 'block', width: '100%', padding: 14,
           background: failed ? '#CC0000' : '#0D0D0D', color: 'white', textDecoration: 'none',

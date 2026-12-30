@@ -55,6 +55,7 @@ export async function POST(req: NextRequest) {
     }
 
     const payment = await getPaymentStatus(dataId) as VerifiedPayment;
+    payment.provider='mercadopago';
     if (!payment?.external_reference) {
       await query(
         `UPDATE payment_webhook_events SET status = 'ignored', error = 'missing_external_reference', processed_at = NOW() WHERE id = $1`,

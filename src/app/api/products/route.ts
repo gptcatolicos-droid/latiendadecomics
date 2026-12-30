@@ -24,6 +24,7 @@ export async function GET(req: NextRequest) {
 
   const isAdmin = Boolean(await getAdminSessionFromRequest(req));
   if (!isAdmin) {
+    conditions.push("p.category !~* 'figura|funko|toy|merch|estatua|collectible|accesorio'");
     conditions.push(`p.status = $${idx++}`); params.push('published');
   } else if (status && status !== 'all') {
     conditions.push(`p.status = $${idx++}`); params.push(status);
@@ -90,8 +91,8 @@ export async function POST(req: NextRequest) {
       delivery_type, margin_percent,
       installments_enabled, installments_options, show_coupon_banner,
       tags, meta_title, meta_description, seo_keywords,
-      publisher, author, year, isbn, characters, franchise)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35)
+      publisher, author, year, isbn, characters, franchise, fixed_cop)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36)
   `, [
     id, slug, body.title, body.title_en || null, body.description || '', body.description_en || null,
     body.price_usd, body.price_usd_original || null, priceCop, body.price_old_usd || null,
@@ -105,7 +106,7 @@ export async function POST(req: NextRequest) {
     body.meta_title || null, body.meta_description || null,
     JSON.stringify(body.seo_keywords || []),
     body.publisher || null, body.author || null, body.year || null, body.isbn || null,
-    JSON.stringify(body.characters || []), body.franchise || null,
+    JSON.stringify(body.characters || []), body.franchise || null, body.fixed_cop===true,
   ]);
 
   if (body.images?.length) {

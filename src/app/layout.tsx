@@ -1,20 +1,17 @@
 import type { Metadata } from 'next';
-import { DM_Sans, Oswald } from 'next/font/google';
 import './globals.css';
 import { CartProvider } from '@/hooks/useCart';
 
-const dmSans = DM_Sans({ subsets: ['latin'], variable: '--font-dm-sans' });
-const oswald = Oswald({ subsets: ['latin'], variable: '--font-oswald', weight: ['400','500','600','700'] });
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.latiendadecomics.com';
 
 export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
   title: {
-    default: 'La Tienda de Comics — Comprar Cómics Marvel, DC, Manga y Figuras en Colombia',
+    default: 'La Tienda de Comics — Comprar Cómics Marvel, DC, Manga y Libros en Colombia',
     template: '%s | La Tienda de Comics Colombia',
   },
-  description: 'La mejor tienda de cómics de Colombia. Compra cómics Marvel, DC, Manga japonés y figuras Iron Studios. Busca con Jarvis IA. Envíos a Bogotá, Medellín, Cali y toda Colombia.',
+  description: 'La mejor tienda de cómics de Colombia. Compra cómics Marvel, DC, Manga japonés y libros. Busca con Jarvis IA. Envíos a Bogotá, Medellín, Cali y toda Colombia.',
   keywords: ['tienda de comics colombia','comprar comics colombia','comics marvel colombia','comics dc colombia','manga colombia','figuras iron studios colombia'],
   authors: [{ name: 'La Tienda de Comics', url: BASE_URL }],
   creator: 'La Tienda de Comics',
@@ -27,13 +24,13 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website', locale: 'es_CO', url: BASE_URL,
     siteName: 'La Tienda de Comics',
-    title: 'La Tienda de Comics — Cómics, Figuras y Manga Colombia',
-    description: 'La tienda líder de cómics Marvel, DC y Manga en Colombia. Figuras Iron Studios y más.',
+    title: 'La Tienda de Comics — Cómics, Libros y Manga Colombia',
+    description: 'La tienda líder de cómics Marvel, DC y Manga en Colombia. Libros y novelas gráficas.',
     images: [{ url: `${BASE_URL}/logo.webp`, width: 400, height: 400, alt: 'La Tienda de Comics Colombia' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'La Tienda de Comics — Cómics, Figuras y Manga Colombia',
+    title: 'La Tienda de Comics — Cómics, Libros y Manga Colombia',
     description: 'La tienda líder de cómics Marvel, DC y Manga en Colombia.',
     images: [`${BASE_URL}/logo.webp`],
   },
@@ -46,7 +43,7 @@ const orgJsonLd = {
   name: 'La Tienda de Comics',
   url: BASE_URL,
   logo: { '@type': 'ImageObject', url: `${BASE_URL}/logo.webp` },
-  description: 'Tienda especializada en cómics Marvel, DC, Manga y figuras coleccionables en Colombia y LATAM.',
+  description: 'Tienda especializada en cómics Marvel, DC, Manga y libros en Colombia y LATAM.',
   address: { '@type': 'PostalAddress', addressCountry: 'CO' },
   sameAs: ['https://www.facebook.com/LaTiendaDeComicsCo'],
 };
@@ -63,7 +60,6 @@ const websiteJsonLd = {
   },
 };
 
-import SiteTheme from '@/components/SiteTheme';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -74,9 +70,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }} />
       </head>
-      <body className={`${dmSans.variable} ${oswald.variable}`}>
+      <body>
         <CartProvider>
-          <SiteTheme />
           {children}
         </CartProvider>
       </body>

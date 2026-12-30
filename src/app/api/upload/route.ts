@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminSessionFromRequest, requireAdmin } from '@/lib/auth';
 import { query } from '@/lib/db';
-import { writeFile, mkdir } from 'fs/promises';
+
 import path from 'path';
 import { v4 as uuid } from 'uuid';
 
-const UPLOAD_DIR = process.env.UPLOAD_DIR || './public/uploads';
+
 const MAX_SIZE = parseInt(process.env.MAX_FILE_SIZE_MB || '5') * 1024 * 1024;
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, error: 'Máximo 10 archivos' }, { status: 400 });
   }
 
-  await mkdir(UPLOAD_DIR, { recursive: true });
+
 
   const uploaded: { url: string; original_name: string }[] = [];
 
@@ -55,21 +55,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: `Formato no permitido: ${ext}` }, { status: 400 });
     }
 
-    const filename = `${uuid()}${ext}`;
-    const filepath = path.join(UPLOAD_DIR, filename);
+    const id = uuid();
+
 
     const buffer = Buffer.from(await file.arrayBuffer());
     if (!hasValidImageSignature(buffer)) {
       return NextResponse.json({ success: false, error: `Contenido inválido: ${file.name}` }, { status: 400 });
     }
-    await writeFile(filepath, buffer);
 
-    const url = `/uploads/${filename}`;
+
+    const url = `/portadas/${id}`;
     uploaded.push({ url, original_name: file.name });
-    await query(`INSERT INTO media_assets (id, kind, url, title, alt_text, mime_type, size_bytes, storage_provider, source, created_by)
-      VALUES ($1, 'image', $2, $3, '', $4, $5, 'local', 'upload', $6)
-      ON CONFLICT (url) DO NOTHING`, [uuid(), url, file.name, file.type, file.size, session?.id || null]);
+    await query(`INSERT INTO media_assets (id, kind, url, title, alt_text, mime_type, size_bytes, storage_provider, source, created_by, image_bytes)
+      VALUES ($1, 'image', $2, $3, '', $4, $5, 'postgres', 'upload', $6, $7)
+      ON CONFLICT (url) DO NOTHING`, [id, url, file.name, file.type, file.size, session?.id || null,buffer]);
   }
 
-  return NextResponse.json({ success: true, data: uploaded });
+  return NextResponse.json({ success: true, data: uploaded, url: uploaded[0].url });
 }

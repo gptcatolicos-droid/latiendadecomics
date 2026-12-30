@@ -44,12 +44,12 @@ export default function OrderDetailPage() {
   const saveTracking = async () => {
     if (!tracking) return;
     setSaving(true);
-    await fetch(`/api/orders/${params.id}`, {
+    const result=await fetch(`/api/orders/${params.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ tracking_number: tracking, tracking_carrier: carrier }),
     });
-    setSaving(false); setSaved(true);
+    setSaving(false); if(!result.ok){alert('No se pudo guardar la guía');return}setSaved(true);
     setOrder((o: any) => ({ ...o, tracking_number: tracking, tracking_carrier: carrier, status: 'shipped' }));
     setTimeout(() => setSaved(false), 2000);
   };
