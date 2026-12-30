@@ -5,9 +5,12 @@ from urllib.robotparser import RobotFileParser
 
 root = 'https://www.latiendadecomics.com'
 errors = []
+import atexit
+notes=[]
+atexit.register(lambda:print("::notice::"+" | ".join(notes)))
 def report(*args):
     message=' '.join(map(str,args)).replace('%','%25').replace('\r','%0D').replace('\n','%0A')
-    print('::notice::'+message)
+    notes.append(message)
 for hostname in ['latiendadecomics.com','www.latiendadecomics.com','latiendadecomics.onrender.com']:
     try:
         report(hostname, socket.gethostbyname_ex(hostname))
@@ -54,6 +57,8 @@ def page(path):
     report('Canonical',p.canonical[:150], 'product links', html.count('href="/producto/'))
     check(p.canonical.rstrip('/')==(root+path).rstrip('/'), 'Canonical '+path)
     return html
+if __import__('shutil').which('dig'):
+    report('NS', subprocess.check_output(['dig','+short','NS','latiendadecomics.com'],text=True))
 get('/',True)
 get('/catalogo',True)
 page('/')
@@ -78,6 +83,7 @@ for i in items[:3]:
     if not re.fullmatch('[a-zA-Z0-9_-]+',slug):
         continue
     path='/producto/'+slug
+    if i==items[0]: get(path,True)
     doc=page(path)
     report('Product schema', 'application/ld+json' in doc and 'Product' in doc,'in sitemap',root+path in urls)
     check(parser.can_fetch('Googlebot',root+path) and root+path in urls and 'application/ld+json' in doc,'SEO '+path)
