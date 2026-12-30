@@ -48,7 +48,7 @@ with sync_playwright() as pw:
   p.locator('input[name=message]').fill('Batman')
   p.locator('input[name=message]').press('Enter')
  result=reply.value.json()
- print('::notice::Jarvis',reply.value.status,len(result.get('products',[])),result.get('text','')[:125])
+ print('::notice::Jarvis',reply.value.headers.get('x-jarvis-source'),reply.value.status,len(result.get('products',[])),result.get('text','')[:125])
  assert reply.value.ok and result['products'] and result['text']
  p.locator('.j-books h3 a').filter(has_text='Batman').first.click()
  p.wait_for_selector('.edition h1')
@@ -60,4 +60,25 @@ with sync_playwright() as pw:
  p.wait_for_selector('.cart-line')
  assert len(calls)==1
  print('::notice::Carrito compartido y checkout real accesible sin enviar pedidos')
+ p.goto(root+'/',wait_until='domcontentloaded')
+ p.wait_for_selector('.j-books')
+ for w,h in [(320,568),(390,670),(430,932),(768,1024)]:
+  p.set_viewport_size({'width':w,'height':h})
+  assert p.evaluate("""()=>{const a=[...document.querySelectorAll('.j-books section')],r=x=>x.getBoundingClientRect();return document.documentElement.scrollWidth<=innerWidth&&r(document.querySelector('.jarvis form')).bottom<=r(a[0]).top&&a.every((s,i)=>r(s.querySelector('.j-add')).bottom<=r(s).bottom+1&&(!i||r(s).top>=r(a[i-1]).bottom-1))}""")
+ print('::notice::Catálogo vertical y controles sin solapar en 320,390,430,768')
+ p.set_viewport_size({'width':1360,'height':740})
+ black=[i for i in items if 'batman black and white' in i['title'].lower()]
+ if black:
+  book=black[0]
+  p.evaluate("x=>localStorage.setItem('ltc_cart',JSON.stringify([{...x,quantity:1,line_id:x.id,added_at:Date.now()}]))", {k:book[k] for k in ['id','title','price_cop','price_usd']})
+  p.reload(wait_until='domcontentloaded')
+  p.get_by_role('button',name='Carrito (1)').click()
+ else:p.get_by_role('button',name='Carrito (2)').click()
+ p.wait_for_selector('#cart-jarvis input')
+ assert not p.locator('input[name=message]').count()
+ print('::notice::Edición',p.locator('#cart-jarvis h2').inner_text(),p.locator('#cart-jarvis .j-feed p').inner_text()[:110].replace('\n',' '))
+ with p.expect_response('**/ask',timeout=30000) as ask:
+  p.locator('#cart-jarvis input').fill('¿De qué trata esta edición?')
+  p.locator('#cart-jarvis input').press('Enter')
+ print('::notice::Consulta editorial',ask.value.headers.get('x-jarvis-source'),ask.value.status,ask.value.json()['text'][:100])
  b.close()
