@@ -9,7 +9,7 @@ with sync_playwright() as pw:
  p.route('https://www.mercadopago.com.co/**',lambda route:route.fulfill(status=200,body='Prueba'))
  assert p.request.get(root+'/api/payments/options').json()=={'mercadopago':True}
  items=p.request.get(root+'/api/products?limit=200').json()['data']['items']
- print('::notice::Publicados',len(items),'fijos con precio COP',sum(bool(i['fixed_cop'] and i['price_cop']>0) for i in items))
+ print('Publicados',len(items),'fijos con precio COP',sum(bool(i['fixed_cop'] and i['price_cop']>0) for i in items))
  assert p.goto(root+'/checkout/vista/'+slug,wait_until='domcontentloaded').ok
  p.wait_for_selector('.pay')
  p.get_by_role('button',name='Rechazar',exact=True).click(timeout=10000)
@@ -17,7 +17,7 @@ with sync_playwright() as pw:
  for width,height in [(390,844),(1360,740)]:
   p.set_viewport_size({'width':width,'height':height})
   assert p.evaluate('document.documentElement.scrollWidth')<=width
- print('::notice::Vista previa',p.locator('aside').inner_text().replace('\n',' ')[:290])
+ print('Vista previa',p.locator('aside').inner_text().replace('\n',' ')[:290])
  assert p.locator('.store-links a').count()>=5
  p.locator('.pay').click()
  assert not calls and p.locator('[role=status]').count()
@@ -34,10 +34,10 @@ with sync_playwright() as pw:
  print('::notice::Paso de prueba al proveedor interceptado',calls[0]['expected_cop'],'COP')
  p.goto(root+'/',wait_until='domcontentloaded')
  p.wait_for_selector('.jarvis .j-books h3 a',timeout=12000)
- print('::notice::Novedades',p.locator('.j-books h3').count())
+ print('Novedades',p.locator('.j-books h3').count())
  for w,h in [(390,844),(1360,740)]:
   p.set_viewport_size({'width':w,'height':h})
-  print('::notice::Pantalla',w,p.evaluate('document.documentElement.scrollWidth'))
+  print('Pantalla',w,p.evaluate('document.documentElement.scrollWidth'))
   assert p.evaluate('document.documentElement.scrollWidth')<=w
   assert p.locator('input[name=message]').bounding_box()['y']<h
  assert not p.locator('a[href="/admin"]').count()
@@ -52,7 +52,7 @@ with sync_playwright() as pw:
  assert reply.value.ok and result['products'] and result['text']
  p.locator('.j-books h3 a').filter(has_text='Batman').first.click()
  p.wait_for_selector('.edition h1')
- print('::notice::Ficha integrada',p.locator('.edition h1').inner_text())
+ print('Ficha integrada',p.locator('.edition h1').inner_text())
  p.locator('.edition .edition-cart').click()
  p.get_by_role('button',name='Carrito (2)').click()
  p.locator('.jarvis footer a').click()
