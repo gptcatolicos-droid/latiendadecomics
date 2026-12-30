@@ -38,3 +38,11 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 scripts/comprobar-jarvis.py
+  portada:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/home-seo.py
