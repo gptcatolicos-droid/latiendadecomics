@@ -173,7 +173,7 @@ export default function Checkout({pricing,demo,preview}:{pricing:Pricing;demo?:L
   );
   const ready=demo|| (preview?preview.ready:cartId);
   return <><div className="purchase">
-    <header><a href={back}><img src="/logo.webp" alt="La Tienda de Comics"/></a><a href={back}>← {demo?'Volver al producto':'Seguir comprando'}</a></header>
+    <header><a href="/"><img src="/logo.webp" alt="La Tienda de Comics"/></a><a href={back}>← {demo?'Volver al producto':'Seguir comprando'}</a></header>
     {!ready?<p>Cargando carrito…</p>:!cart.length?<div className="empty-cart"><h1>Tu carrito está vacío</h1>
       {demo?<button onClick={()=>change(demo.id,1)}>Restaurar producto</button>:<a href={back}>Ver productos →</a>}</div>:
     <form autoComplete={testing?'off':'on'} noValidate={testing} onSubmit={e=>{e.preventDefault();void submit()}}>

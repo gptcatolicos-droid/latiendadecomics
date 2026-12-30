@@ -1,4 +1,6 @@
 "use client";
+import RecentBooks,{useRememberBook} from './RecentBooks';
+import {commerce} from './Medicion';
 import StoreFooter from '@/components/StoreFooter';
 import { useState, useRef, useEffect } from "react";
 import ProductPageClient, {EditionConversation} from './product/ProductPageClient';
@@ -70,6 +72,9 @@ export default function ShopPage({ initial,live=false }: { initial: Book[];live?
       }).catch(()=>{if(!controller.signal.aborted)setError('No se pudo abrir esta edición.')});
     return ()=>controller.abort();
   },[opening,selected]);
+  useEffect(()=>{
+    if(live&&detail)commerce('view_item',[detail]);
+  },[live,detail]);
   function back(){
     window.history.replaceState(window.history.state,'',location.pathname+location.search);
     if(mobile())requestAnimationFrame(()=>window.scrollTo(0,listY.current));
@@ -85,6 +90,7 @@ export default function ShopPage({ initial,live=false }: { initial: Book[];live?
   const {items,totalItems,addItem,updateQty}=live?real:preview;
   const current=bag?(items.find(i=>(i.line_id||i.id)===focusLine)||items[items.length-1]):undefined;
   const bookId=current?.id;
+  useRememberBook(live?bookId:undefined);
   const chosen=detail?.id===bookId?detail:cartBook?.id===bookId?cartBook:null;
   useEffect(()=>{
     if(!bookId||detail?.id===bookId)return;
@@ -152,6 +158,7 @@ export default function ShopPage({ initial,live=false }: { initial: Book[];live?
       setMessages([...conversation, { role: "assistant", content: data.text }]);
       setTerm(data.term);
       setBooks(data.products);
+      if(live)commerce('view_item_list',data.products,{item_list_name:'Resultados de Jarvis'});
     } catch {
       setMessages([
         ...conversation,
@@ -169,7 +176,7 @@ export default function ShopPage({ initial,live=false }: { initial: Book[];live?
     <><div className="jarvis">
       <header>
         {live&&<span hidden data-shop-event={JSON.stringify({event:'view_item_list',products:initial.map(({id,title,price_usd})=>({id,title,price_usd})),extra:{item_list_name:'Novedades'}})}/>}
-        <img width="165" src="/logo.webp" alt="La Tienda de Comics" />
+        <a href={live?'/':'/jarvis'} className="edition-home" aria-label="Volver al inicio"><img width="165" src="/logo.webp" alt="La Tienda de Comics" /></a>
         <div>
           <Link href="/mis-pedidos">Mis pedidos</Link>
           {live?<Link href='/catalogo'>Catálogo</Link>:<Link href='/admin'>Admin</Link>}
@@ -244,6 +251,7 @@ export default function ShopPage({ initial,live=false }: { initial: Book[];live?
             </button>
           </form>
           <div ref={feed} role="log" className="j-feed">
+            {live&&!opening&&!messages.length&&<RecentBooks/>}
             {messages.map((m, i) => (
               <p key={i}>
                 <b>{m.role === "assistant" ? "Jarvis" : "Tú"}</b>

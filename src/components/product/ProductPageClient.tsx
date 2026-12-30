@@ -1,5 +1,6 @@
 'use client';
 import {editionDescription} from '@/lib/editionDescription';
+import {useRememberBook} from '../RecentBooks';
 import StoreFooter from '@/components/StoreFooter';
 import {ProductLabels,delivery} from '../ProductLabels';
 import { useState, useEffect, useRef } from 'react';
@@ -85,6 +86,7 @@ export function EditionConversation({product,variant}:{product:Product;variant?:
 }
 
 export default function ProductPageClient({product,preview,onBack}:{product:Product;onBack?:()=>void;preview?:Preview}) {
+  useRememberBook(preview?undefined:product.id);
   const [qty,setQty]=useState(1);
   const [activeImg,setActiveImg]=useState(0);
   const [variantError,setVariantError]=useState(false);

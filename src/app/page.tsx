@@ -7,11 +7,11 @@ const BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.latiendadecomics.c
 import {catalog} from '@/modules/catalog/store';
 import {ensureInit} from '@/lib/db';
 
-const title='La Tienda de Comics | Cómics DC y Marvel en Colombia';
-const description='Encuentra cómics y novelas gráficas de DC y Marvel en Colombia. Consulta novedades, precios en pesos y tiempos de entrega de cada edición.';
+const title='La Tienda de Comics | Marvel Comics y DC Comics en Colombia';
+const description='Tienda de cómics en Colombia. Compra cómics y novelas gráficas de Marvel Comics y DC Comics. Consulta ediciones de Batman y Spider-Man, precios en pesos y envíos.';
 export const metadata: Metadata = {
   title:{absolute:title}, description,
-  keywords:['tienda comics','tienda comics online colombia','comprar cómics DC en Colombia','comprar cómics Marvel en Colombia'],
+  keywords:['tienda de cómics','tienda comics','tienda de cómics Colombia','tienda de cómics en Colombia','Marvel Comics','DC Comics','comprar cómics de Batman en Colombia','comprar cómics de Spider-Man en Colombia','novelas gráficas de DC y Marvel en Colombia','tienda comics online colombia','comprar cómics DC en Colombia','comprar cómics Marvel en Colombia'],
   alternates:{canonical:BASE},
   openGraph:{title,description,url:BASE,images:[{url:BASE+'/logo.webp',alt:'La Tienda de Comics'}]},
   twitter:{card:'summary',title,description,images:[BASE+'/logo.webp']},

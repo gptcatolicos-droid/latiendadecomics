@@ -325,3 +325,19 @@
 .jarvis .j-cart-open .cart-title {font:inherit;letter-spacing:inherit;border:0;border-radius:0;text-align:left;padding:0;overflow-wrap:anywhere}
 .jarvis .cart-title[aria-pressed=true] {color:var(--r)}
 .jarvis .cart-title:hover {text-decoration:underline}
+.jarvis header a.edition-home {position:static;margin:0}
+.j-recent {border-top:1px solid #eee;margin-top:14px;padding:12px 0}
+.jarvis .j-recent h2 {font-size:18px;letter-spacing:-.6px}
+.jarvis .j-recent button {border:none;color:#b21822;padding:8px 0;font-size:12px}
+.recent-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:8px}
+.recent-grid a {display:flex;align-items:center;gap:10px;min-width:0;color:inherit;font-size:13px;font-weight:700}
+.recent-grid a:hover {color:var(--r)}
+.recent-grid img {flex:none;object-fit:contain}
+.recent-grid span {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
+@media(max-width:800px){
+ .jarvis .j-feed:has(.j-recent) {max-height:none;padding:0}
+ .jarvis .j-recent {padding-bottom:0}
+ .recent-grid {gap:10px}
+ .recent-grid a {font-size:12px;gap:7px}
+ .recent-grid img {width:38px;height:56px}
+}
