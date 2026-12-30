@@ -49,6 +49,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - run: python3 scripts/confirmar-dominios.py
       - run: python3 scripts/home-seo.py
   ficha:
     runs-on: ubuntu-latest
