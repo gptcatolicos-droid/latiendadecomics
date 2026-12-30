@@ -1,0 +1,77 @@
+"""Check public store pages from CI, without credentials or checkout operations."""
+import json, re, ssl, urllib.request, urllib.error, urllib.parse, xml.etree.ElementTree as ET
+from html.parser import HTMLParser
+from urllib.robotparser import RobotFileParser
+
+root = 'https://www.latiendadecomics.com'
+errors = []
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+def check(ok, message):
+    if not ok:
+        errors.append(message)
+
+def get(path, apex=False):
+    host = root.replace('www.', '') if apex else root
+    try:
+        r = urllib.request.build_opener(NoRedirect).open(host + path, timeout=20)
+    except urllib.error.HTTPError as exc:
+        r = exc
+    except Exception as exc:
+        print(host + path, str(exc)[:140])
+        errors.append(path)
+        return ''
+    print(host + path, r.status, r.headers.get('Content-Type'))
+    if apex:
+        print('Redirect',r.headers.get('Location','')[:120])
+        check(r.status in [301,308] and r.headers.get('Location','').rstrip('/') == (root+path).rstrip('/'), 'Redirección '+path)
+        return ''
+    check(r.status==200 and 'noindex' not in r.headers.get('X-Robots-Tag',''), path)
+    return r.read(8000000).decode('utf-8','replace') if r.status==200 else ''
+
+class Page(HTMLParser):
+    def handle_starttag(self, tag, attrs):
+        d=dict(attrs)
+        if tag=='link' and d.get('rel')=='canonical':
+            self.canonical=d.get('href','')
+        if tag=='meta' and d.get('name')=='robots':
+            check('noindex' not in d.get('content',''), 'noindex')
+def page(path):
+    html=get(path)
+    p=Page()
+    p.canonical=''
+    p.feed(html)
+    print('Canonical',p.canonical[:150], 'product links', html.count('href="/producto/'))
+    check(p.canonical.rstrip('/')==(root+path).rstrip('/'), 'Canonical '+path)
+    return html
+get('/',True)
+get('/catalogo',True)
+page('/')
+html=page('/catalogo')
+robots=get('/robots.txt')
+parser=RobotFileParser()
+parser.parse(robots.splitlines())
+print('Robots',parser.site_maps())
+check(root+'/sitemap.xml' in (parser.site_maps() or []),'robots sitemap')
+xml=get('/sitemap.xml')
+urls=set()
+if xml.startswith('<'):
+    urls={loc.text for loc in ET.fromstring(xml).findall('.//{*}loc')}
+print('URLs',len(urls),'productos',sum('/producto/' in s for s in urls))
+check(root+'/catalogo' in urls,'sitemap catálogo')
+data=json.loads(get('/api/products?status=published&limit=200') or '{}').get('data',{})
+items=data.get('items',[])
+print('Publicados',data.get('total'), 'recibidos',len(items),'con imagen',sum(bool(i.get('images')) for i in items))
+check(len(items)>0,'catálogo vacío')
+for i in items[:3]:
+    slug=i.get('slug','')
+    if not re.fullmatch('[a-zA-Z0-9_-]+',slug):
+        continue
+    path='/producto/'+slug
+    doc=page(path)
+    print('Product schema', 'application/ld+json' in doc and 'Product' in doc,'in sitemap',root+path in urls)
+    check(parser.can_fetch('Googlebot',root+path) and root+path in urls and 'application/ld+json' in doc,'SEO '+path)
+print('Revisar', errors)
+raise SystemExit(bool(errors))
