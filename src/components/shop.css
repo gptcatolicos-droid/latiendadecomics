@@ -1,0 +1,286 @@
+.jarvis {
+  height: 100dvh;
+  max-width: 1480px;
+  margin: auto;
+  padding: 0 4vw;
+  display: flex;
+  flex-direction: column;
+  background: white;
+  color: #151516;
+  --r: #db1822;
+}
+.jarvis header,
+.jarvis .j-row,
+.jarvis header div,
+.jarvis form,
+.jarvis section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.jarvis header {
+  height: 76px;
+  flex: none;
+  border-bottom: 1px solid #eee;
+}
+.jarvis button,
+.jarvis select,
+.jarvis footer a {
+  font-size: 14px;
+  font-weight: 700;
+  border: 1px solid #ddd;
+  background: white;
+  color: inherit;
+  padding: 11px 16px;
+  border-radius: 40px;
+  cursor: pointer;
+}
+.jarvis button:hover {
+  border-color: var(--r);
+}
+.jarvis .j-dark {
+  background: #111;
+  color: white;
+  border: none;
+}
+.jarvis main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 44% 56%;
+}
+.jarvis aside,
+.jarvis article {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 26px 3vw 0 0;
+}
+.jarvis article {
+  padding: 26px 0 0 3vw;
+  border-left: 1px solid #eee;
+}
+.jarvis h1 {
+  font-size: clamp(34px, 4vw, 62px);
+  line-height: 1.02;
+  letter-spacing: -0.065em;
+  margin: 20px 0 0;
+}
+.jarvis em {
+  display: block;
+  color: var(--r);
+  font-style: normal;
+}
+.jarvis form {
+  padding: 7px 8px 7px 18px;
+  border-radius: 36px;
+  border: 2px solid var(--r);
+  margin: 22px 0 10px;
+  box-shadow: 0 8px 24px #dd001212;
+}
+.jarvis input {
+  border: 0;
+  outline: none;
+  min-width: 0;
+  flex: 1;
+  font-size: 16px;
+}
+.jarvis form:focus-within {
+  box-shadow: 0 0 0 4px #dc00121a;
+}
+.jarvis form button,
+.jarvis .j-add,
+.jarvis footer a,
+.jarvis i {
+  background: var(--r);
+  color: white;
+  border: none;
+}
+.jarvis i,
+.jarvis form button {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  font-size: 24px;
+  font-weight: 700;
+  padding: 0;
+}
+.jarvis i {
+  border-radius: 12px;
+  margin-right: 7px;
+}
+.jarvis .j-results,
+.jarvis .j-feed {
+  overflow: auto;
+  flex: 1;
+  scrollbar-width: thin;
+  padding-right: 8px;
+}
+.jarvis h2 {
+  letter-spacing: -1px;
+  font-size: 24px;
+}
+.jarvis p {
+  line-height: 1.55;
+  font-size: 15px;
+  margin: 18px 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.jarvis section {
+  padding: 24px 0;
+  border-bottom: 1px solid #eee;
+  gap: 24px;
+}
+.jarvis .j-cover {
+  width: 30%;
+  max-width: 180px;
+  max-height: 285px;
+  object-fit: contain;
+  filter: drop-shadow(2px 5px 5px #0002);
+}
+.jarvis section > div {
+  flex: 1;
+  min-width: 0;
+}
+.jarvis b {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--r);
+  margin-bottom: 7px;
+}
+.jarvis h3 {
+  letter-spacing: -0.7px;
+  font-size: clamp(18px, 1.7vw, 25px);
+  margin-bottom: 15px;
+  overflow-wrap: anywhere;
+}
+.jarvis a {
+  text-decoration: none;
+}
+.jarvis section .j-row {
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.jarvis footer {
+  padding: 15px 0;
+}
+.jarvis footer a {
+  display: block;
+  text-align: center;
+  margin-top: 14px;
+}
+@media (max-width: 800px) {
+  .jarvis header {
+    height: 58px;
+  }
+  .jarvis header img {
+    width: 118px;
+  }
+  .jarvis header div {
+    gap: 5px;
+  }
+  .jarvis button,
+  .jarvis select {
+    font-size: 12px;
+    padding: 9px 12px;
+  }
+  .jarvis main {
+    display: flex;
+    flex-direction: column;
+  }
+  .jarvis aside {
+    display: contents;
+  }
+  .jarvis aside > .j-row {
+    padding-top: 10px;
+  }
+  .jarvis form {
+    order: 5;
+    margin: 8px 0 max(10px, env(safe-area-inset-bottom));
+    padding: 5px 6px 5px 13px;
+  }
+  .jarvis article {
+    border: 0;
+    border-top: 1px solid #eee;
+    height: 42%;
+    padding: 10px 0 0;
+  }
+  .jarvis article:has(footer) {
+    height: 54%;
+  }
+  .jarvis h1 {
+    font-size: 34px;
+    margin-top: 14px;
+  }
+  .jarvis h2 {
+    font-size: 18px;
+  }
+  .jarvis p {
+    font-size: 14px;
+    margin: 8px 0;
+  }
+  .jarvis .j-books {
+    display: flex;
+    scroll-snap-type: x mandatory;
+    gap: 14px;
+  }
+  .jarvis .j-books section {
+    scroll-snap-align: start;
+    flex: none;
+    width: 94%;
+  }
+  .jarvis section {
+    gap: 12px;
+    padding: 8px 0;
+  }
+  .jarvis h3 {
+    font-size: 16px;
+    margin-bottom: 8px;
+  }
+  .jarvis .j-cover {
+    max-height: 100%;
+  }
+  .jarvis footer {
+    padding: 6px 0;
+  }
+}
+@media (max-height: 500px) and (max-width: 800px) {
+  .jarvis:focus-within article {
+    display: none;
+  }
+  .jarvis h1 {
+    font-size: 22px;
+  }
+  .jarvis header {
+    height: 40px;
+  }
+}
+.jarvis header a {
+  font-size: 13px;
+  font-weight: 700;
+  margin-right: 12px;
+}
+.jarvis header a:hover {
+  color: var(--r);
+}
+@media (max-width: 600px) {
+  .jarvis header {
+    height: 78px;
+    position: relative;
+    padding-bottom: 22px;
+  }
+  .jarvis header a {
+    position: absolute;
+    bottom: 6px;
+    left: 0;
+    font-size: 12px;
+  }
+  .jarvis header a + a {
+    left: 100px;
+  }
+}

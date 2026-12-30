@@ -21,7 +21,7 @@ export default function AdminLoginPage() {
       });
       const data = await res.json();
       if (data.success) {
-        router.push('/admin');
+        router.push(new URLSearchParams(window.location.search).get('jarvis')==='1'?'/jarvis':'/admin');
       } else {
         setError(data.error || 'Credenciales invalidas');
       }

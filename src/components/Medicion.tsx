@@ -14,7 +14,7 @@ function tag(...args: unknown[]) {
   ((window as GoogleWindow).dataLayer ||= []).push(arguments);
 }
 function allowed() {
-  return location.hostname === 'www.latiendadecomics.com' && !location.pathname.startsWith('/admin');
+  return location.hostname === 'www.latiendadecomics.com' && !location.pathname.startsWith('/admin') && !location.pathname.startsWith('/jarvis');
 }
 function readChoice() {
   try { return localStorage.getItem(key); } catch { return 'no'; }

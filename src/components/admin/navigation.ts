@@ -8,12 +8,13 @@ export type AdminNavItem = { href: string; label: string; icon: AdminIconName; e
 export type AdminNavGroup = { label: string; items: AdminNavItem[] };
 
 export const ADMIN_NAV: AdminNavGroup[] = [
-  { label: 'Inicio', items: [{ href: '/admin', label: 'Dashboard', icon: 'home', exact: true }] },
+  { label: 'Inicio', items: [{ href: '/admin', label: 'Resumen', icon: 'home', exact: true }] },
   { label: 'Comercio', items: [
+    { href: '/jarvis', label: 'Probar Jarvis', icon: 'sparkles' },
     { href: '/admin/pedidos', label: 'Pedidos', icon: 'orders', badge: 'pending-orders' },
     { href: '/admin/productos', label: 'Productos', icon: 'products' },
     { href: '/admin/productos?stock=low', label: 'Inventario', icon: 'inventory' },
-    { href: '/admin/contactos', label: 'Clientes', icon: 'customers' },
+    { href: '/admin/clientes', label: 'Clientes', icon: 'customers' },
     { href: '/admin/pagos', label: 'Pagos', icon: 'orders' },
   ]},
   { label: 'Contenido', items: [
@@ -25,11 +26,11 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     { href: '/admin/media', label: 'Media', icon: 'media' },
   ]},
   { label: 'Canales y crecimiento', items: [
-    { href: '/admin/intelligence', label: 'Intelligence', icon: 'sparkles' },
+    { href: '/admin/intelligence', label: 'Inteligencia', icon: 'sparkles' },
     { href: '/admin/dropshipping', label: 'Dropshipping', icon: 'integrations' },
     { href: '/admin/marketplaces', label: 'Marketplaces', icon: 'products' },
     { href: '/admin/importar', label: 'Importar', icon: 'import' },
-    { href: '/admin/marketing', label: 'Growth', icon: 'marketing' },
+    { href: '/admin/marketing', label: 'Marketing', icon: 'marketing' },
     { href: '/admin/cupones', label: 'Promociones', icon: 'marketing' },
     { href: '/admin/analytics', label: 'Analytics', icon: 'analytics' },
   ]},

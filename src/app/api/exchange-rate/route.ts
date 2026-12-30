@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { query, ensureInit } from '@/lib/db';
+import { officialTrm } from '@/lib/trm';
+import { query, ensureInit, withTransaction } from '@/lib/db';
 import { requireAdmin } from '@/lib/auth';
 
 export async function GET() {
@@ -12,24 +13,13 @@ export async function POST(req: NextRequest) {
   const auth = await requireAdmin(req);
   if (auth) return auth;
   await ensureInit();
-  const body = await req.json();
-
-  if (body.manual) {
-    await query('UPDATE exchange_rates SET usd_to_cop=$1, usd_to_mxn=$2, usd_to_ars=$3, updated_at=NOW() WHERE id=(SELECT MAX(id) FROM exchange_rates)', [body.usd_to_cop, body.usd_to_mxn, body.usd_to_ars]);
-    return NextResponse.json({ success: true });
-  }
-
-  try {
-    const apiKey = process.env.EXCHANGE_RATE_API_KEY;
-    const url = apiKey ? `https://v6.exchangerate-api.com/v6/${apiKey}/latest/USD` : 'https://open.er-api.com/v6/latest/USD';
-    const res = await fetch(url);
-    const data = await res.json();
-    const rates = data.conversion_rates || data.rates || {};
-    const cop = rates.COP || 4100, mxn = rates.MXN || 17.5, ars = rates.ARS || 900;
-    await query('UPDATE exchange_rates SET usd_to_cop=$1, usd_to_mxn=$2, usd_to_ars=$3, updated_at=NOW() WHERE id=(SELECT MAX(id) FROM exchange_rates)', [cop, mxn, ars]);
-    await query('UPDATE products SET price_cop = ROUND(price_usd * $1) WHERE true', [cop]);
-    return NextResponse.json({ success: true, data: { usd_to_cop: cop, usd_to_mxn: mxn, usd_to_ars: ars } });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
-  }
+  const body = await req.json().catch(()=>({}));
+  const cop=body.manual?Number(body.usd_to_cop):await officialTrm();
+  if(!cop || !Number.isFinite(cop) || cop<=0) return NextResponse.json({success:false,error:'No se pudo validar la tasa. Se conservan los precios.'},{status:422});
+  const updated=await withTransaction(async client=>{
+    await client.query('UPDATE exchange_rates SET usd_to_cop=$1, updated_at=NOW() WHERE id=(SELECT MAX(id) FROM exchange_rates)',[cop]);
+    const result=await client.query('UPDATE products SET price_cop=ROUND(price_usd * $1) WHERE NOT fixed_cop',[cop]);
+    return result.rowCount;
+  });
+  return NextResponse.json({success:true,updated,data:{usd_to_cop:cop}});
 }

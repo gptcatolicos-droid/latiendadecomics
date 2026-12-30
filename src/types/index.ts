@@ -5,12 +5,14 @@
 export type ProductStatus = 'published' | 'draft' | 'archived';
 export type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'refunded';
 export type PreventaStatus = 'inactive' | 'active' | 'completed';
-export type SupplierSource = 'midtown' | 'panini' | 'ironstudios' | 'amazon' | 'manual';
+export type SupplierSource = 'cheapgraphicnovels' | 'midtown' | 'panini' | 'ironstudios' | 'amazon' | 'manual';
 export type CouponType = 'percentage' | 'fixed' | 'free_shipping';
 export type ShippingZone = 'colombia' | 'international';
 
 // ─── PRODUCT ─────────────────────────────────
 export interface Product {
+  universe?: 'DC'|'Marvel'|null;
+  fixed_cop?: boolean;
   id: string;
   slug: string;
   title: string;

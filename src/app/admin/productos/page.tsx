@@ -7,6 +7,7 @@ export default function AdminProductsPage() {
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');
   const [supplier, setSupplier] = useState('');
+  const [universe,setUniverse]=useState('');
   const [status, setStatus] = useState('all');
   const [stock, setStock] = useState('');
   const [media, setMedia] = useState('');
@@ -18,7 +19,8 @@ export default function AdminProductsPage() {
   const [editRow, setEditRow] = useState<string|null>(null);
   const [editData, setEditData] = useState({ price_cop: '', price_old_cop: '', stock: '' });
   const [saving, setSaving] = useState<string|null>(null);
-  const USD_COP = 4100;
+  const [USD_COP,setRate]=useState(4100);
+  useEffect(()=>{fetch('/api/exchange-rate').then(r=>r.json()).then(data=>{if(Number(data.data?.usd_to_cop)>0)setRate(Number(data.data.usd_to_cop))})},[]);
 
   async function load() {
     setLoading(true);
@@ -26,6 +28,7 @@ export default function AdminProductsPage() {
     if (search) p.set('search', search);
     if (supplier) p.set('supplier', supplier);
     if (status) p.set('status', status);
+    if(universe)p.set('universe',universe);
     if (stock) p.set('stock', stock);
     if (media) p.set('media', media);
     const res = await fetch('/api/products?' + p);
@@ -37,12 +40,13 @@ export default function AdminProductsPage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    setSupplier(params.get('supplier')||'');setUniverse(params.get('universe')||'');
     if (params.get('status')) setStatus(params.get('status')!);
     if (params.get('stock')) setStock(params.get('stock')!);
     if (params.get('media')) setMedia(params.get('media')!);
   }, []);
 
-  useEffect(() => { load(); }, [search, supplier, status, stock, media]);
+  useEffect(() => { load(); }, [search, supplier, status, stock, media, universe]);
 
   function toggleSelect(id: string) {
     setSelected(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
@@ -80,7 +84,7 @@ export default function AdminProductsPage() {
     const oldUSD = oldCOP ? Math.round(oldCOP / USD_COP * 100) / 100 : null;
     await fetch('/api/products/' + id, {
       method: 'PUT', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ price_usd: priceUSD, price_cop: priceCOP, price_old_usd: oldUSD, stock: parseInt(editData.stock) || 1 }),
+      body: JSON.stringify({ price_usd: priceUSD, price_cop: priceCOP, price_old_usd: oldUSD, fixed_cop:true, stock: Number(editData.stock) }),
     });
     setSaving(null); setEditRow(null); load();
   }
@@ -97,12 +101,18 @@ export default function AdminProductsPage() {
       const priceUSD = priceMode === 'cop' ? Math.round(num / USD_COP * 100) / 100 : parseFloat(bulkVal);
       const priceCOP = priceMode === 'cop' ? num : Math.round(parseFloat(bulkVal) * USD_COP);
       for (const id of Array.from(selected)) {
-        await fetch('/api/products/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ price_usd: priceUSD, price_cop: priceCOP }) });
+        await fetch('/api/products/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ price_usd: priceUSD, price_cop: priceCOP, fixed_cop: priceMode==="cop" }) });
       }
       setSelected(new Set()); setBulkVal(''); load(); return;
     }
-    if (bulkAction === 'publish' || bulkAction === 'draft') {
-      for (const id of Array.from(selected)) await fetch('/api/products/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: bulkAction }) });
+    if (['publish','draft','DC','Marvel'].includes(bulkAction)) {
+      const failed=new Set<string>();
+      const body=['DC','Marvel'].includes(bulkAction)?{universe:bulkAction}:{status:bulkAction==='publish'?'published':'draft'};
+      for(const id of Array.from(selected)){
+        const r=await fetch('/api/products/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+        if(!r.ok)failed.add(id);
+      }
+      if(failed.size){setSelected(failed);alert('Revisa el universo, el precio y el tipo de los productos pendientes.');load();return}
       setSelected(new Set()); load();
     }
   }
@@ -134,14 +144,17 @@ export default function AdminProductsPage() {
 
       {/* Filters */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
+        <select aria-label="Universo" style={{border:'1px solid #ddd',padding:10,borderRadius:9}} value={universe} onChange={e=>setUniverse(e.target.value)}>
+          <option value="">Todos los universos</option><option>DC</option><option>Marvel</option><option value="pending">Por clasificar</option>
+        </select>
         <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar..."
           style={{ flex: 1, minWidth: 160, padding: '8px 12px', border: '1px solid #e0e0e0', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', outline: 'none' }} />
         <select value={supplier} onChange={e => setSupplier(e.target.value)} style={{ padding: '8px 12px', border: '1px solid #e0e0e0', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', outline: 'none', background: '#fff' }}>
           <option value="">Todos proveedores</option>
           <option value="amazon">Amazon</option>
           <option value="midtown">Midtown</option>
-          <option value="ironstudios">Iron Studios</option>
-          <option value="panini">Panini</option>
+          <option value="cheapgraphicnovels">Cheap Graphic Novels</option>
+
           <option value="manual">Manual</option>
         </select>
         <select value={status} onChange={e => setStatus(e.target.value)} style={{ padding: '8px 12px', border: '1px solid #e0e0e0', borderRadius: 8, fontSize: 13, fontFamily: 'inherit', outline: 'none', background: '#fff' }}>
@@ -168,7 +181,7 @@ export default function AdminProductsPage() {
             <option value="">Acción...</option>
             <option value="delete">Eliminar</option>
             <option value="price">Cambiar precio</option>
-            <option value="publish">Publicar</option>
+            <option value="DC">Clasificar como DC</option><option value="Marvel">Clasificar como Marvel</option><option value="publish">Publicar</option>
             <option value="draft">Borrador</option>
           </select>
           {bulkAction === 'price' && (

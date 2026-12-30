@@ -1,3 +1,4 @@
+import {isUniverse,supplierFromUrl,merchandise} from '@/lib/universes';
 import { NextRequest, NextResponse } from 'next/server';
 import { query, ensureInit, usdToCop } from '@/lib/db';
 import { getAdminSessionFromRequest, requireAdmin } from '@/lib/auth';
@@ -33,7 +34,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   await query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS show_coupon_banner BOOLEAN DEFAULT FALSE`).catch(() => {});
 
   const priceUSD = body.price_usd != null ? parseFloat(body.price_usd) : null;
-  const priceOldUSD = body.price_old_usd != null ? parseFloat(body.price_old_usd) : null;
+  const priceOldUSD = body.price_old_usd != null ? parseFloat(body.price_old_usd) || null : null;
   const priceCop = body.price_cop != null ? parseInt(body.price_cop) 
     : (priceUSD ? Math.round(priceUSD * 4100) : null);
 
@@ -52,8 +53,21 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     vals.push(val ?? null);
   };
 
+  if(body.status==='published'){
+    const existing=(await query('SELECT universe,category,title,price_cop,price_usd FROM products WHERE id=$1',[params.id])).rows[0];
+    if(!existing)return NextResponse.json({error:'Producto no encontrado.'},{status:404});
+    const draft={...existing,...body};
+    if(!isUniverse(draft.universe)||merchandise.test(draft.title)||!['comics','libros','novela_grafica','manga','book','books'].includes(draft.category)||!(draft.price_cop>0&&draft.price_usd>0))
+      return NextResponse.json({error:'Revisa el universo, el precio y el tipo antes de publicar.'},{status:422});
+  }
+  if (body.universe!==undefined){
+    if(body.status==='published'&&!isUniverse(body.universe))return NextResponse.json({error:'Selecciona DC o Marvel antes de publicar.'},{status:422});
+    add('universe',isUniverse(body.universe)?body.universe:null);
+  }
+  if(body.supplier_url && body.supplier!=='manual' && supplierFromUrl(body.supplier_url)!==body.supplier)return NextResponse.json({error:'Revisa el proveedor y la URL.'},{status:422});
   if (body.title !== undefined) addCoalesce('title', body.title);
   if (body.description !== undefined) addCoalesce('description', body.description);
+  if (typeof body.fixed_cop==='boolean') add('fixed_cop',body.fixed_cop);
   if (priceUSD !== null) addCoalesce('price_usd', priceUSD);
   if (priceCop !== null) addCoalesce('price_cop', priceCop);
   if (body.price_usd_original !== undefined) add('price_usd_original', parseFloat(body.price_usd_original) || null);
@@ -69,6 +83,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   if (body.meta_title !== undefined) add('meta_title', body.meta_title ?? null);
   if (body.meta_description !== undefined) add('meta_description', body.meta_description ?? null);
   if (body.featured !== undefined) addCoalesce('featured', body.featured);
+  if (Array.isArray(body.seo_keywords)) add('seo_keywords',JSON.stringify(body.seo_keywords.slice(0,20)));
   if (body.tags !== undefined) add('tags', JSON.stringify(body.tags || []));
   if (body.delivery_type !== undefined) add('delivery_type', body.delivery_type || 'standard');
   if (body.margin_percent !== undefined) add('margin_percent', parseFloat(body.margin_percent) || 15);

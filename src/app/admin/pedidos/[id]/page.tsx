@@ -11,8 +11,8 @@ const STATUS_OPTIONS = [
 ];
 
 const SUPPLIER_LABELS: Record<string, string> = {
-  midtown: 'Midtown Comics', iron_studios: 'Iron Studios',
-  panini: 'Panini Colombia', amazon: 'Amazon',
+  midtown: 'Midtown Comics', cheapgraphicnovels: 'Cheap Graphic Novels',
+  amazon: 'Amazon',
 };
 
 export default function OrderDetailPage() {
@@ -20,6 +20,7 @@ export default function OrderDetailPage() {
   const router = useRouter();
   const [order, setOrder] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [notice,setNotice]=useState('La guía se mostrará en Mis pedidos. También intentaremos avisar al cliente por correo.');
   const [tracking, setTracking] = useState('');
   const [carrier, setCarrier] = useState('USPS');
   const [saving, setSaving] = useState(false);
@@ -44,12 +45,14 @@ export default function OrderDetailPage() {
   const saveTracking = async () => {
     if (!tracking) return;
     setSaving(true);
-    await fetch(`/api/orders/${params.id}`, {
+    const result=await fetch(`/api/orders/${params.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ tracking_number: tracking, tracking_carrier: carrier }),
     });
-    setSaving(false); setSaved(true);
+    setSaving(false); if(!result.ok){alert('No se pudo guardar la guía');return}setSaved(true);
+    const data=await result.json();
+    setNotice(data.notified===false?'Guía guardada. El correo no se envió. Puedes reintentar con la misma guía.':data.notified?'Guía guardada y correo aceptado para envío.':'Esta guía ya se había notificado.');
     setOrder((o: any) => ({ ...o, tracking_number: tracking, tracking_carrier: carrier, status: 'shipped' }));
     setTimeout(() => setSaved(false), 2000);
   };
@@ -72,7 +75,7 @@ export default function OrderDetailPage() {
           <h1 style={{ fontSize: 24, fontWeight: 700, fontFamily: 'Oswald, sans-serif', letterSpacing: '.02em' }}>{order.order_number}</h1>
           <p style={{ fontSize: 13, color: '#999', marginTop: 2 }}>
             {new Date(order.created_at).toLocaleDateString('es-CO', { dateStyle: 'long' })}
-            {order.items?.some((i: any) => i.supplier_url?.includes('midtown') || i.supplier_url?.includes('iron') || i.supplier_url?.includes('amazon'))
+            {order.items?.some((i: any) => i.supplier_url?.includes('midtown') || i.supplier_url?.includes('cheapgraphicnovels') || i.supplier_url?.includes('amazon'))
               ? ' · 🤖 Generado por IA' : ''}
           </p>
         </div>
@@ -91,15 +94,12 @@ export default function OrderDetailPage() {
             🛒 TU LISTA DE COMPRA — Compra aquí y envía al cliente
           </div>
           {order.items?.filter((i: any) => i.supplier_url).map((item: any, idx: number) => {
-            const costEst = parseFloat(item.price_usd) / 1.25;
-            const gain = parseFloat(item.price_usd) - costEst;
             return (
               <div key={idx} style={{ background: 'white', border: '1px solid #fde68a', borderRadius: 10, padding: '14px 16px', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
                 <div style={{ flex: 1 }}>
                   <div style={{ fontSize: 14, fontWeight: 600, color: '#111', marginBottom: 3 }}>{item.product_title}</div>
                   <div style={{ fontSize: 12, color: '#86868b' }}>
-                    Costo estimado: ~${costEst.toFixed(2)} · Cobrado: ${parseFloat(item.price_usd).toFixed(2)}
-                    <span style={{ color: '#16a34a', fontWeight: 700, marginLeft: 8 }}>+${gain.toFixed(2)} de ganancia</span>
+                    Precio unitario · USD {Number(item.price_usd).toFixed(2)}
                   </div>
                   <div style={{ fontSize: 11, color: '#86868b', marginTop: 3 }}>
                     📦 Enviar a: {order.customer?.name} · {order.shipping_address?.line1}, {order.shipping_address?.city}
@@ -163,7 +163,7 @@ export default function OrderDetailPage() {
             {saved ? '✓ Guardado' : saving ? '...' : 'Guardar y notificar'}
           </button>
         </div>
-        <p style={{ fontSize: 11, color: '#999', marginTop: 6 }}>Al guardar se envía email automático al cliente con el tracking.</p>
+        <p style={{ fontSize: 11, color: '#999', marginTop: 6 }}>{notice}</p>
       </div>
 
       {/* Financials */}

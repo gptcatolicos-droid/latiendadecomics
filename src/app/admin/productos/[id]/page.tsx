@@ -4,11 +4,11 @@ import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { calculateProductSeoScore, getSeoColor } from '@/lib/seo-score';
 import ProductCommercePanels from '@/components/admin/ProductCommercePanels';
-const MP_FEE = 0.0399;
+
 function calcFinalPrice(priceUsd: number, marginPercent: number, exchangeRate = 4100) {
   if (!priceUsd || priceUsd <= 0) return { usd: 0, cop: 0 };
   const withMargin = priceUsd * (1 + marginPercent / 100);
-  const withFee = withMargin / (1 - MP_FEE);
+  const withFee = withMargin;
   const usd = Math.round(withFee * 100) / 100;
   return { usd, cop: Math.round(usd * exchangeRate) };
 }
@@ -19,12 +19,14 @@ export default function ProductEditorPage() {
   const id = params?.id as string;
   const isNew = id === 'nuevo';
 
+  const [original,setOriginal]=useState<any>(null);
+  const [manualCop,setManualCop]=useState('');
   const [form, setForm] = useState<any>({
     title: '', description: '', price_usd: '', price_old_usd: '',
-    stock: 1, status: 'published', category: 'comics',
+    universe:'',stock: 1, status: 'draft', category: 'comics',
     supplier: 'manual', supplier_url: '', affiliate_url: '',
     publisher: '', franchise: '', meta_title: '', meta_description: '', tags: [],
-    delivery_type: 'standard', margin_percent: 15, custom_delivery_days: '', custom_delivery_desc: '',
+    delivery_type: 'standard', margin_percent: 48, custom_delivery_days: '', custom_delivery_desc: '',
     preventa_enabled: false, preventa_percent: 25, preventa_launch_date: '',
     installments_enabled: false, installments_options: [3, 6],
     show_coupon_banner: false,
@@ -34,6 +36,8 @@ export default function ProductEditorPage() {
   const [saved, setSaved] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [newImageUrl, setNewImageUrl] = useState('');
+  const [proposal,setProposal]=useState<any>(null);
+  const [keywords,setKeywords]=useState('');
   const [aiLoading, setAiLoading] = useState('');
   const [exchangeRate, setExchangeRate] = useState(4100);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -54,6 +58,8 @@ export default function ProductEditorPage() {
       fetch(`/api/products/${id}`).then(r => r.json()).then(d => {
         if (d.success) {
           const data = d.data;
+          setOriginal(data);
+          setManualCop(data.fixed_cop && data.price_cop>0?String(data.price_cop):'');
           const basePrice = data.price_usd_original || data.price_usd || '';
           setForm((prev: any) => ({
             ...prev, ...data,
@@ -62,6 +68,7 @@ export default function ProductEditorPage() {
             preventa_percent: data.preventa_percent ?? 25,
             installments_options: data.installments_options || [3, 6],
           }));
+          setKeywords((data.seo_keywords||[]).join(', '));
           setImages(data.images || []);
         }
       });
@@ -76,30 +83,37 @@ export default function ProductEditorPage() {
 
   const priceUsdRaw = parseFloat(form.price_usd) || 0;
   const marginPct = parseFloat(form.margin_percent) || 15;
-  const { usd: finalUsd, cop: finalCop } = calcFinalPrice(priceUsdRaw, marginPct, exchangeRate);
+  const computed=calcFinalPrice(priceUsdRaw,marginPct,exchangeRate);
+  const samePrice=original && !original.fixed_cop && !manualCop && priceUsdRaw===Number(original.price_usd_original||original.price_usd) && marginPct===Number(original.margin_percent??15);
+  const finalCop=samePrice?Number(original.price_cop):manualCop?Math.round(Number(manualCop)):computed.cop;
+  const finalUsd=samePrice?Number(original.price_usd):manualCop?Math.round(finalCop/exchangeRate*100)/100:computed.usd;
   const preventaDeposit = finalCop > 0 ? Math.round(finalCop * (form.preventa_percent / 100)) : 0;
   const installment3 = finalCop > 0 ? Math.round(finalCop / 3) : 0;
   const installment6 = finalCop > 0 ? Math.round(finalCop / 6) : 0;
 
   async function save() {
+    if(form.status==='published'&&!(finalCop>0&&finalUsd>0)){alert('Revisa el precio de venta');return}
     setSaving(true); setSaved(false);
     const payload = {
       ...form,
+      universe:form.universe||null,
+      seo_keywords: Array.from(new Set(keywords.split(',').map(k=>k.trim()).filter(Boolean))).slice(0,20),
       price_usd: finalUsd || priceUsdRaw,
       price_usd_original: priceUsdRaw,
-      price_cop: finalCop,
+      price_cop: finalCop, fixed_cop: Boolean(manualCop),
       images: images.map((img, i) => ({ ...img, sort_order: i, is_primary: i === 0, alt: `La Tienda de Comics - ${form.title}` })),
     };
     const res = await fetch(isNew ? '/api/products' : `/api/products/${id}`, { method: isNew ? 'POST' : 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     const data = await res.json();
     setSaving(false);
+    if(!data.success)alert(data.error||'No se pudo guardar');
     if (data.success) { setSaved(true); setTimeout(() => setSaved(false), 3000); if (isNew && data.data?.id) router.push(`/admin/productos/${data.data.id}`); }
   }
 
   async function uploadImage(file: File) {
     if (images.length >= 5) return; setUploading(true);
     const fd = new FormData(); fd.append('file', file);
-    try { const res = await fetch('/api/upload', { method: 'POST', body: fd }); const data = await res.json(); if (data.url) addImageUrl(data.url); } catch {}
+    try { const res = await fetch('/api/upload', { method: 'POST', body: fd }); const data = await res.json(); if (data.url) addImageUrl(data.url); else alert(data.error || "No se pudo cargar la portada"); } catch {alert("No se pudo cargar la portada")}
     setUploading(false);
   }
 
@@ -109,23 +123,20 @@ export default function ProductEditorPage() {
     setNewImageUrl('');
   }
 
-  async function generateAI(field: string) {
-    if (!form.title) return; setAiLoading(field);
-    const prompts: Record<string, string> = {
-      tags: `Genera exactamente 5 tags/keywords de busqueda en español para este producto de comics: "${form.title}". Solo keywords separadas por coma.`,
-      description: `Escribe una descripcion de producto de 3-4 oraciones en español para una tienda de comics LATAM. Producto: "${form.title}". Sin markdown.`,
-      meta_title: `Crea un meta title SEO de maximo 60 caracteres para este producto de comics: "${form.title}". Solo el titulo, sin comillas.`,
-      meta_description: `Crea una meta description SEO de maximo 155 caracteres para este producto de comics: "${form.title}". Menciona Colombia, entrega y la tienda. Sin comillas.`,
-    };
+  async function generateAI(field:string) {
+    if(!form.title?.trim()||aiLoading)return;
+    setAiLoading(field);
     try {
-      const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: prompts[field] }] }) });
-      const data = await res.json();
-      if (data.text) {
-        if (field === 'tags') { const t = data.text.split(',').map((x: string) => x.trim()).filter(Boolean).slice(0, 5); setForm((f: any) => ({ ...f, tags: t })); }
-        else setForm((f: any) => ({ ...f, [field]: data.text.trim() }));
-      }
-    } catch {}
-    setAiLoading('');
+      const {title,publisher,author,isbn,category,franchise,year,description}=form;
+      const res=await fetch('/api/admin/seo',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({field,title,publisher,author,isbn,category,franchise,year,description:description?.slice(0,5000)})});
+      const result=await res.json();
+      if(!res.ok)throw Error(result.error);
+      if(field==='all')setProposal(result.data);
+      else if(field==='seo_keywords')setKeywords(result.text);
+      else setForm((f:any)=>({...f,[field]:field==='tags'?result.text.split(', '):result.text}));
+    } catch(e){alert(e instanceof Error?e.message:'No se pudo generar la ficha.')}
+    finally{setAiLoading('')}
   }
 
   // Helper functions — NOT React components (avoids remount/focus-loss bug)
@@ -154,7 +165,22 @@ export default function ProductEditorPage() {
         <div style={{ background: '#fff', border: '1px solid #ebebeb', borderRadius: 14, padding: 20 }}>
           <h2 style={{ fontSize: 14, fontWeight: 700, color: '#111', marginBottom: 16 }}>Información básica</h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div><label style={L}>Título *</label><input {...inp('title')} style={S} /></div>
+            <div><label style={L}>Universo</label>
+              <select style={S} value={form.universe||''} onChange={set('universe')}>
+                <option value="">Por clasificar</option><option>DC</option><option>Marvel</option>
+              </select>
+            </div>
+            <div><label style={L}>Título o referencia original *</label><div style={{display:'flex',gap:8}}><input {...inp('title')} style={S}/><AIBtn field="title"/></div></div>
+            <button type="button" disabled={!!aiLoading||!form.title?.trim()} onClick={()=>generateAI('all')} style={{padding:13,background:'#c91924',color:'white',border:0,borderRadius:10,fontWeight:700,cursor:'pointer'}}>
+              {aiLoading==='all'?'Preparando propuesta…':'Generar ficha completa con OpenAI'}
+            </button>
+            {proposal&&<section style={{background:'#fafafa',padding:16,borderRadius:12,lineHeight:1.6,overflowWrap:'anywhere'}}>
+              <strong>Propuesta para revisar</strong>
+              {Object.entries({universe:'Universo',title:'Título',description:'Descripción',meta_title:'Título SEO',meta_description:'Descripción SEO',seo_keywords:'Palabras clave',tags:'Etiquetas'}).map(([key,label])=><p key={key} style={{margin:'10px 0'}}><b>{label}</b><br/>{Array.isArray(proposal[key])?proposal[key].join(', '):proposal[key]}</p>)}
+              <p>Comprueba la edición y el idioma. Aplicar reemplaza estos campos. La ficha solo se guarda al pulsar Guardar.</p>
+              <button type="button" style={{padding:10,marginRight:12}} onClick={()=>{setKeywords(proposal.seo_keywords.join(', '));setForm((f:any)=>({...f,...proposal,universe:proposal.universe==='Revisar'?'':proposal.universe}));setProposal(null)}}>Aplicar y editar</button>
+              <button type="button" style={{padding:10}} onClick={()=>setProposal(null)}>Descartar</button>
+            </section>}
             <div>
               <label style={L}>Descripción</label>
               <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
@@ -173,14 +199,14 @@ export default function ProductEditorPage() {
               <div>
                 <label style={L}>Categoría</label>
                 <select value={form.category || 'comics'} onChange={set('category')} style={S}>
-                  <option value="comics">Cómics</option><option value="figuras">Figuras</option><option value="manga">Manga</option><option value="accesorios">Accesorios</option>
+                  <option value="comics">Cómics</option><option value="libros">Libros</option><option value="manga">Manga</option><option value="novela_grafica">Novelas gráficas</option>
                 </select>
               </div>
               <div>
                 <label style={L}>Proveedor</label>
                 <select value={form.supplier || 'manual'} onChange={set('supplier')} style={S}>
                   <option value="manual">La Tienda</option><option value="amazon">Amazon</option>
-                  <option value="midtown">Midtown Comics</option><option value="ironstudios">Iron Studios</option><option value="panini">Panini</option>
+                  <option value="midtown">Midtown Comics</option><option value="cheapgraphicnovels">Cheap Graphic Novels</option>
                 </select>
               </div>
               <div><label style={L}>Editorial</label><input {...inp('publisher')} style={S} /></div>
@@ -199,6 +225,10 @@ export default function ProductEditorPage() {
         {/* PRECIO Y MARGEN */}
         <div style={{ background: '#fff', border: '1px solid #ebebeb', borderRadius: 14, padding: 20 }}>
           <h2 style={{ fontSize: 14, fontWeight: 700, color: '#111', marginBottom: 16 }}>Precio y margen</h2>
+          <label style={L}>Precio final en COP · prioridad sobre el cálculo automático</label>
+          <input style={S} type="number" min="1" value={manualCop} placeholder="Automático" onChange={e=>setManualCop(e.target.value)}/>
+          <p>Colombia $ {finalCop.toLocaleString('es-CO')} · Internacional US$ {finalUsd.toFixed(2)}</p>
+          <button type="button" onClick={()=>{setOriginal(null);setManualCop('')}}>Calcular desde el costo</button>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div>
@@ -206,7 +236,7 @@ export default function ProductEditorPage() {
                 <input type="number" step="0.01" {...inp('price_usd', '34.99')} style={S} />
               </div>
               <div>
-                <label style={L}>Margen % <span style={{ color: '#aaa', fontSize: 10, textTransform: 'none' }}>default 15</span></label>
+                <label style={L}>Margen % <span style={{ color: '#aaa', fontSize: 10, textTransform: 'none' }}>default 48</span></label>
                 <input type="number" step="1" value={form.margin_percent ?? 15} onChange={e => setForm((f: any) => ({ ...f, margin_percent: parseFloat(e.target.value) || 15 }))} style={S} />
               </div>
             </div>
@@ -216,7 +246,7 @@ export default function ProductEditorPage() {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, fontSize: 12 }}>
                   <div><div style={{ color: '#888' }}>Base</div><div style={{ fontWeight: 700 }}>${priceUsdRaw.toFixed(2)} USD</div></div>
                   <div><div style={{ color: '#888' }}>+ {marginPct}% margen</div><div style={{ fontWeight: 700 }}>${(priceUsdRaw * (1 + marginPct / 100)).toFixed(2)} USD</div></div>
-                  <div><div style={{ color: '#888' }}>+ 3.99% MP</div><div style={{ fontWeight: 700, color: '#CC0000' }}>${finalUsd.toFixed(2)} USD</div></div>
+                  <div><div style={{ color: '#888' }}>Venta USD</div><div style={{ fontWeight: 700, color: '#CC0000' }}>${finalUsd.toFixed(2)} USD</div></div>
                 </div>
                 <div style={{ marginTop: 10, padding: '8px 0 0', borderTop: '1px solid #bbf7d0', fontSize: 14, fontWeight: 800, color: '#CC0000' }}>
                   ${finalCop.toLocaleString('es-CO')} COP (~TRM {exchangeRate.toLocaleString()})
@@ -413,6 +443,9 @@ export default function ProductEditorPage() {
               <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}><textarea {...inp('meta_description')} rows={3} style={{ ...S, resize: 'none', flex: 1 }} maxLength={155} /><AIBtn field="meta_description" /></div>
             </div>
 
+            <div><label style={L}>Palabras clave SEO separadas por comas</label>
+              <div style={{display:'flex',gap:8}}><textarea style={S} rows={3} value={keywords} onChange={e=>setKeywords(e.target.value)}/><AIBtn field="seo_keywords"/></div>
+            </div>
             {/* SEO checklist */}
             {(() => {
               const score = calculateProductSeoScore({ ...form, images });

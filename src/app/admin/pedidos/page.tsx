@@ -30,6 +30,7 @@ export default function OrdersListPage() {
   }
 
   useEffect(() => {
+    setSearch(new URLSearchParams(window.location.search).get('cliente')||'');
     const initialStatus = new URLSearchParams(window.location.search).get('status');
     if (initialStatus) setStatus(initialStatus);
   }, []);

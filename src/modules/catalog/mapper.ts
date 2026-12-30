@@ -7,7 +7,7 @@ export function parseProduct(row: any): Product {
     description: row.description, description_en: row.description_en,
     price_usd: parseFloat(row.price_usd), price_usd_original: row.price_usd_original ? parseFloat(row.price_usd_original) : undefined,
     price_cop: parseInt(row.price_cop), price_old_usd: row.price_old_usd ? parseFloat(row.price_old_usd) : undefined,
-    images, category: row.category, supplier: row.supplier,
+    universe:row.universe,fixed_cop:row.fixed_cop,images, category: row.category, supplier: row.supplier,
     supplier_url: row.supplier_url, supplier_sku: row.supplier_sku,
     affiliate_url: row.affiliate_url || '',
     stock: row.stock, status: row.status,

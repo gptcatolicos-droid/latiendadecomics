@@ -23,7 +23,7 @@ export default function BulkImportPage() {
     for (const line of lines) {
       const trimmed = line.trim().replace(/^["']|["']$/g, '');
       if (!trimmed.startsWith('http')) continue;
-      const asin = trimmed.match(/\/dp\/([A-Z0-9]{10})/);
+      const asin = /^https:\/\/(www\.)?amazon\.com\//i.test(trimmed) && trimmed.match(/\/dp\/([A-Z0-9]{10})/);
       const clean = asin ? `https://www.amazon.com/dp/${asin[1]}` : trimmed.split('?')[0];
       if (!seen.has(clean)) { seen.add(clean); urls.push(clean); }
     }
@@ -54,24 +54,33 @@ export default function BulkImportPage() {
         const data = await res.json();
         if (data.success) {
           const missingPrice = !data.data.price_selling_usd || data.data.price_selling_usd <= 0;
+          const draft = true;
+          const suggestion=await fetch('/api/admin/seo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+            field:'all',title:data.data.title,publisher:data.data.publisher,author:data.data.author,description:data.data.description?.slice(0,5000),category:data.data.category
+          })}).then(r=>r.json()).then(r=>r.data).catch(()=>null);
+          const universe=suggestion?.universe && data.data.universe && suggestion.universe!==data.data.universe?'Revisar':suggestion?.universe||data.data.universe||'Revisar';
           const postRes = await fetch('/api/products', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               title: data.data.title,
               description: data.data.description || data.data.title,
+              ...suggestion, universe, publisher:data.data.publisher, author:data.data.author, supplier_sku:data.data.supplier_sku,
               price_usd: missingPrice ? 0 : data.data.price_selling_usd,
+              price_usd_original: data.data.cost_usd,
+              margin_percent: data.data.margin_percent,
               price_cop: missingPrice ? 0 : data.data.price_cop,
               images: (data.data.images || []).map((u: string) => ({ url: u, alt: data.data.title })),
               supplier: data.data.supplier || 'amazon',
               supplier_url: url,
-              stock: 1,
-              status: missingPrice ? 'draft' : 'published',
+              stock: data.data.in_stock === true ? 1 : 0,
+              status: draft ? 'draft' : 'published',
               category: data.data.category || 'comics',
             }),
           });
           const postData = await postRes.json();
+          if(!postRes.ok || !postData.success)throw Error(postData.error||'No se pudo guardar');
           const productId = postData?.data?.id;
-          newResults.push({ url, status: missingPrice ? 'warn' : 'ok', title: data.data.title, price: data.data.price_selling_usd, priceCop: data.data.price_cop, missingPrice, productId });
+          newResults.push({ url, status: draft ? 'warn' : 'ok', title: universe+' · '+(suggestion?.title||data.data.title)+(suggestion?'':' · IA pendiente'), price: data.data.price_selling_usd, priceCop: data.data.price_cop, missingPrice, productId });
         } else {
           newResults.push({ url, status: 'error', error: data.error || 'Error al importar' });
         }
@@ -86,7 +95,7 @@ export default function BulkImportPage() {
   }
 
   async function resetProducts() {
-    if (!confirm('¿Borrar TODOS los productos, pedidos y cupones? Esta acción no se puede deshacer.')) return;
+    if (!confirm('¿Pasar todos los productos publicados a borradores? Podrás volver a publicarlos.')) return;
     setResetting(true);
     const res = await fetch('/api/admin/reset-db', { method: 'POST' });
     const data = await res.json();
@@ -114,32 +123,8 @@ export default function BulkImportPage() {
     <div style={{ padding: '28px 32px', maxWidth: 820 }}>
       <h1 style={{ fontSize: 26, fontWeight: 700, color: '#111', letterSpacing: '-.02em', marginBottom: 4 }}>Importar productos</h1>
       <p style={{ fontSize: 13, color: '#888', marginBottom: 24 }}>
-        Pega cualquier URL de producto y Jarvis importa título, imágenes y descripción automáticamente.
+        Midtown Comics, Amazon.com y Cheap Graphic Novels. Jarvis clasifica DC o Marvel y prepara la ficha con OpenAI. Se guardan borradores con el margen configurado entre 45 % y 50 %. Fuera de ese rango se aplica 48 %.
       </p>
-
-      {/* Reset */}
-      <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 12, padding: '14px 18px', marginBottom: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-        <div>
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#dc2626', marginBottom: 2 }}>Limpiar base de datos</div>
-          <div style={{ fontSize: 12, color: '#ef4444' }}>Borra productos, pedidos y cupones. Preserva admin y config.</div>
-          {resetDone && <div style={{ fontSize: 12, color: '#15803d', marginTop: 3, fontWeight: 600 }}>✓ BD limpiada correctamente</div>}
-        </div>
-        <button onClick={resetProducts} disabled={resetting} style={{ padding: '9px 18px', background: resetting ? '#999' : '#dc2626', border: 'none', borderRadius: 9, color: 'white', fontSize: 13, fontWeight: 700, cursor: resetting ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}>
-          {resetting ? 'Borrando...' : '🗑 Borrar todo'}
-        </button>
-      </div>
-
-      {/* Import from latiendadecomics.com */}
-      <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 12, padding: '14px 18px', marginBottom: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-        <div>
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#1d4ed8', marginBottom: 2 }}>Importar desde latiendadecomics.com</div>
-          <div style={{ fontSize: 12, color: '#3b82f6' }}>Importa todos los productos de tu tienda Tiendanube actual</div>
-          {tiendaResult && <div style={{ fontSize: 12, color: '#1d4ed8', marginTop: 3, fontWeight: 600 }}>✓ {tiendaResult.inserted} importados, {tiendaResult.skipped} ya existían</div>}
-        </div>
-        <button onClick={runTiendaSeed} disabled={seedingTienda} style={{ padding: '9px 18px', background: seedingTienda ? '#999' : '#1d4ed8', border: 'none', borderRadius: 9, color: 'white', fontSize: 13, fontWeight: 700, cursor: seedingTienda ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}>
-          {seedingTienda ? 'Importando...' : '🏪 Importar Tienda'}
-        </button>
-      </div>
 
       {/* CSV Upload */}
       <div style={{ background: '#fff', border: '1.5px dashed #d0d0d0', borderRadius: 12, padding: '14px 18px', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
@@ -158,7 +143,7 @@ export default function BulkImportPage() {
       <div style={{ background: '#f8f8f8', border: '1px solid #e0e0e0', borderRadius: 8, padding: '8px 12px', marginBottom: 8, fontSize: 11, color: '#888', lineHeight: 1.8 }}>
         https://www.amazon.com/dp/1401207529<br/>
         https://www.midtowncomics.com/product/...<br/>
-        https://ironstudios.com/products/batman-deluxe
+        https://www.cheapgraphicnovels.com/...
       </div>
       <textarea
         value={text} onChange={e => setText(e.target.value)}
@@ -196,7 +181,7 @@ export default function BulkImportPage() {
                   <div style={{ fontSize: 11, color: '#999', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {(r.status === 'ok' && r.price) ? `$${r.price?.toFixed(2)} USD · ` : ''}{r.url}
                   </div>
-                  {r.status === 'warn' && <div style={{ fontSize: 11, color: '#b45309', fontWeight: 600, marginTop: 3 }}>⚠ Precio no detectado (Amazon bloqueó el scraping) — guardado como borrador. {r.productId ? <a href={`/admin/productos/${r.productId}`} style={{ color: '#CC0000' }}>Agregar precio →</a> : 'Edítalo para agregar precio.'}</div>}
+                  {r.status === 'warn' && <div style={{ fontSize: 11, color: '#b45309', fontWeight: 600, marginTop: 3 }}>Borrador. Verifica precio, TRM, disponibilidad y portada. {r.productId ? <a href={`/admin/productos/${r.productId}`} style={{ color: '#CC0000' }}>Revisar →</a> : 'Edítalo para agregar precio.'}</div>}
                   {r.status === 'ok' && r.priceCop && <div style={{ fontSize: 11, color: '#15803d', fontWeight: 600 }}>${r.priceCop.toLocaleString('es-CO')} COP</div>}
                 </div>
               </div>

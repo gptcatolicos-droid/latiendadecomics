@@ -1,3 +1,4 @@
+import {detectUniverse,isUniverse,supplierFromUrl,merchandise} from '@/lib/universes';
 import { NextRequest, NextResponse } from 'next/server';
 import { query, ensureInit, usdToCop, getExchangeRate } from '@/lib/db';
 import { getAdminSessionFromRequest, requireAdmin } from '@/lib/auth';
@@ -28,6 +29,9 @@ export async function GET(req: NextRequest) {
   } else if (status && status !== 'all') {
     conditions.push(`p.status = $${idx++}`); params.push(status);
   }
+  const universe=searchParams.get('universe');
+  if(isAdmin&&universe==='pending')conditions.push('p.universe IS NULL');
+  if(isUniverse(universe)){conditions.push('p.universe=$'+idx++);params.push(universe)}
   if (category) { conditions.push(`p.category = $${idx++}`); params.push(category); }
   if (supplier) { conditions.push(`p.supplier = $${idx++}`); params.push(supplier); }
   if (stock === 'low') { conditions.push('p.stock BETWEEN 1 AND 3'); }
@@ -68,6 +72,12 @@ export async function POST(req: NextRequest) {
   await ensureInit();
 
   const body = await req.json();
+  const universe=body.universe==='Revisar'?null:body.universe||detectUniverse([body.title,body.publisher,body.franchise].join(' '));
+  if (body.status==='published'&&!isUniverse(universe))return NextResponse.json({error:'Selecciona DC o Marvel antes de publicar.'},{status:422});
+  if (merchandise.test(body.title)||!['comics','libros','manga','novela_grafica'].includes(body.category||'comics'))return NextResponse.json({error:'Solo se admiten libros y cómics.'},{status:422});
+  if(body.supplier && body.supplier!=='manual' && supplierFromUrl(body.supplier_url)!==body.supplier)return NextResponse.json({error:'El proveedor y la URL no coinciden.'},{status:422});
+  if(body.supplier_url&&!supplierFromUrl(body.supplier_url))return NextResponse.json({error:'Proveedor no admitido.'},{status:422});
+  if(body.supplier_url && (await query('SELECT 1 FROM products WHERE supplier_url=$1 LIMIT 1',[body.supplier_url])).rowCount)return NextResponse.json({error:'Esa URL ya está en el catálogo.'},{status:409});
   const id = uuid();
   const slug = await generateUniqueSlug(body.slug || body.title);
   // Use price_cop from body if provided (already calculated with margin+MP fee), else auto-convert
@@ -90,8 +100,8 @@ export async function POST(req: NextRequest) {
       delivery_type, margin_percent,
       installments_enabled, installments_options, show_coupon_banner,
       tags, meta_title, meta_description, seo_keywords,
-      publisher, author, year, isbn, characters, franchise)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35)
+      publisher, author, year, isbn, characters, franchise, fixed_cop, universe)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37)
   `, [
     id, slug, body.title, body.title_en || null, body.description || '', body.description_en || null,
     body.price_usd, body.price_usd_original || null, priceCop, body.price_old_usd || null,
@@ -105,7 +115,7 @@ export async function POST(req: NextRequest) {
     body.meta_title || null, body.meta_description || null,
     JSON.stringify(body.seo_keywords || []),
     body.publisher || null, body.author || null, body.year || null, body.isbn || null,
-    JSON.stringify(body.characters || []), body.franchise || null,
+    JSON.stringify(body.characters || []), body.franchise || null, body.fixed_cop===true,isUniverse(universe)?universe:null,
   ]);
 
   if (body.images?.length) {

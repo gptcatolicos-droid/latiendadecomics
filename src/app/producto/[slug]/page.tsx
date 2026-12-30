@@ -62,6 +62,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     `${rawTitle.toLowerCase()} precio`,
     publisher.toLowerCase(),
     `comics ${publisher.toLowerCase()} colombia`,
+    ...(product.seo_keywords || []),
+    ...(product.seo_keywords || []),
     ...(product.tags || []),
     `tienda comics colombia`,
     `comprar ${category} colombia`,
