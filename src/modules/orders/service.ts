@@ -212,7 +212,7 @@ export async function createReservedOrder(input: CreateOrderInput): Promise<Crea
         subtotal_usd, shipping_usd, discount_usd, total_usd, total_cop, coupon_code, checkout_provider
       ) VALUES (
         $1,$2,'pending','pending','reserved',$3,NOW() + INTERVAL '30 minutes',
-        $4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,'mercadopago'
+        $4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,'mercadopago'
       )`,
       [
         orderId, orderNumber, publicTokenHash,
