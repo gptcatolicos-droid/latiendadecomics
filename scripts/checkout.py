@@ -76,6 +76,8 @@ with sync_playwright() as pw:
  else:p.get_by_role('button',name='Carrito (2)').click()
  p.wait_for_selector('#cart-jarvis input')
  assert not p.locator('input[name=message]').count()
+ p.wait_for_function("!document.querySelector('#cart-jarvis .j-feed p').textContent.includes('Consultando')")
+ assert len(p.locator('#cart-jarvis .j-feed p').inner_text())>65
  print('::notice::Edición',p.locator('#cart-jarvis h2').inner_text(),p.locator('#cart-jarvis .j-feed p').inner_text()[:110].replace('\n',' '))
  with p.expect_response('**/ask',timeout=30000) as ask:
   p.locator('#cart-jarvis input').fill('¿De qué trata esta edición?')
