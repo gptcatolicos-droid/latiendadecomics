@@ -58,4 +58,5 @@ jobs:
         with:
           persist-credentials: false
       - run: pip install playwright==1.52.0
+      - run: python3 scripts/superman.py
       - run: python3 scripts/checkout.py
