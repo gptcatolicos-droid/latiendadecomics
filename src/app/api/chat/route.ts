@@ -53,7 +53,7 @@ async function searchProducts(q: string, mode: 'search' | 'recommend' | 'novedad
 
     if (mode === 'novedades') {
       const r = await query(`
-        SELECT p.id, p.title, p.slug, p.price_usd, p.price_cop, p.supplier, p.supplier_url,
+        SELECT p.discount_percent,p.price_old_cop,p.preventa_enabled,p.preventa_launch_date,p.id, p.title, p.slug, p.price_usd, p.price_cop, p.supplier, p.supplier_url,
                p.affiliate_url, p.delivery_type, p.publisher, p.category, pi.url as image
         FROM products p
         LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.is_primary = true
@@ -65,7 +65,7 @@ async function searchProducts(q: string, mode: 'search' | 'recommend' | 'novedad
 
     if (mode === 'destacados') {
       const r = await query(`
-        SELECT p.id, p.title, p.slug, p.price_usd, p.price_cop, p.supplier, p.supplier_url,
+        SELECT p.discount_percent,p.price_old_cop,p.preventa_enabled,p.preventa_launch_date,p.id, p.title, p.slug, p.price_usd, p.price_cop, p.supplier, p.supplier_url,
                p.affiliate_url, p.delivery_type, p.publisher, p.category, pi.url as image
         FROM products p
         LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.is_primary = true
@@ -78,7 +78,7 @@ async function searchProducts(q: string, mode: 'search' | 'recommend' | 'novedad
     // Phrase match first
     const phraseCondition = `LOWER(p.title) LIKE $1 OR LOWER(COALESCE(p.publisher,'')) LIKE $1 OR LOWER(COALESCE(p.franchise,'')) LIKE $1 OR LOWER(COALESCE(p.category,'')) LIKE $1 OR LOWER(COALESCE(p.description,'')) LIKE $1 OR LOWER(p.tags::text) LIKE $1`;
     const phraseResult = await query(`
-      SELECT p.id, p.title, p.slug, p.price_usd, p.price_cop, p.supplier, p.supplier_url,
+      SELECT p.discount_percent,p.price_old_cop,p.preventa_enabled,p.preventa_launch_date,p.id, p.title, p.slug, p.price_usd, p.price_cop, p.supplier, p.supplier_url,
              p.affiliate_url, p.delivery_type, p.publisher, p.category, pi.url as image
       FROM products p
       LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.is_primary = true
@@ -95,7 +95,7 @@ async function searchProducts(q: string, mode: 'search' | 'recommend' | 'novedad
       `(LOWER(p.title) LIKE $${i+1} OR LOWER(COALESCE(p.publisher,'')) LIKE $${i+1} OR LOWER(COALESCE(p.franchise,'')) LIKE $${i+1} OR LOWER(COALESCE(p.description,'')) LIKE $${i+1} OR LOWER(p.tags::text) LIKE $${i+1})`
     ).join(' OR ');
     const r = await query(`
-      SELECT p.id, p.title, p.slug, p.price_usd, p.price_cop, p.supplier, p.supplier_url,
+      SELECT p.discount_percent,p.price_old_cop,p.preventa_enabled,p.preventa_launch_date,p.id, p.title, p.slug, p.price_usd, p.price_cop, p.supplier, p.supplier_url,
              p.affiliate_url, p.delivery_type, p.publisher, p.category, pi.url as image
       FROM products p
       LEFT JOIN product_images pi ON pi.product_id = p.id AND pi.is_primary = true
@@ -126,7 +126,7 @@ async function saveLead(producto: string, contacto: string) {
 function formatProducts(rows: any[]) {
   return rows.map(row => ({
     id: row.id, title: row.title, slug: row.slug || '',
-    price_usd: parseFloat(row.price_usd),
+    price_usd: parseFloat(row.price_usd), discount_percent:row.discount_percent, price_old_cop:row.price_old_cop, preventa_enabled:row.preventa_enabled,preventa_launch_date:row.preventa_launch_date,
     price_cop: row.price_cop || Math.round(parseFloat(row.price_usd) * 4100),
     image: row.image || '', images: row.image ? [{ url: row.image, alt: row.title }] : [],
     supplier: row.supplier, supplier_url: row.supplier_url || '',

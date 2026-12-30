@@ -1,6 +1,6 @@
 import { query } from "@/lib/db";
 export type Book = {
-  id: string;
+  discount_percent?:number; preventa_enabled?:boolean; preventa_launch_date?:string;delivery_type?:string; id: string;
   slug: string;
   title: string;
   universe: string;
@@ -28,13 +28,13 @@ export async function catalog(term: string, limit = 30, universe: 'DC'|'Marvel'|
     )
     .join(" AND ");
   const res = await query(
-    `SELECT p.universe,p.id,p.slug,p.title,p.publisher,p.author,p.franchise,left(p.description,500) as description,
+    `SELECT p.delivery_type,p.preventa_enabled,p.preventa_launch_date,p.discount_percent,p.universe,p.id,p.slug,p.title,p.publisher,p.author,p.franchise,left(p.description,500) as description,
  p.price_usd::float8 AS price_usd,p.price_cop,(SELECT url FROM product_images WHERE product_id=p.id ORDER BY is_primary DESC,sort_order LIMIT 1) image
  FROM products p WHERE p.status='published' AND (p.stock>0 OR p.stock=-1) AND p.price_cop>0 AND p.price_usd>0
  AND p.universe IN ('DC','Marvel') AND ($2::text IS NULL OR p.universe=$2)
  AND p.category IN ('comics','libros','manga','novela_grafica','books','book')
  AND p.title !~* 'action figure|statue|figurine|iron studios|funko|estatua|figura coleccionable' AND ${match || "TRUE"}
- ORDER BY row_number() OVER(PARTITION BY p.universe ORDER BY p.featured DESC,p.updated_at DESC,p.id),p.universe LIMIT $1`,
+ ORDER BY ${words.length?'row_number() OVER(PARTITION BY p.universe ORDER BY p.featured DESC,p.updated_at DESC,p.id),p.universe':'p.created_at DESC,p.id'} LIMIT $1`,
     [limit, universe, ...words.map((w) => "%" + w + "%")],
   );
   return res.rows as Book[];

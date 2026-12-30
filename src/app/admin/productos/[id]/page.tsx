@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
+import {sale} from '@/lib/merchandising';
 import Link from 'next/link';
 import { calculateProductSeoScore, getSeoColor } from '@/lib/seo-score';
 import ProductCommercePanels from '@/components/admin/ProductCommercePanels';
@@ -26,7 +27,7 @@ export default function ProductEditorPage() {
     universe:'',stock: 1, status: 'draft', category: 'comics',
     supplier: 'manual', supplier_url: '', affiliate_url: '',
     publisher: '', franchise: '', meta_title: '', meta_description: '', tags: [],
-    delivery_type: 'standard', margin_percent: 48, custom_delivery_days: '', custom_delivery_desc: '',
+    discount_percent:0, delivery_type: '8-15', margin_percent: 48, custom_delivery_days: '', custom_delivery_desc: '',
     preventa_enabled: false, preventa_percent: 25, preventa_launch_date: '',
     installments_enabled: false, installments_options: [3, 6],
     show_coupon_banner: false,
@@ -57,7 +58,12 @@ export default function ProductEditorPage() {
     if (!isNew) {
       fetch(`/api/products/${id}`).then(r => r.json()).then(d => {
         if (d.success) {
-          const data = d.data;
+          const data = {...d.data};
+          if(data.discount_percent){
+            data.price_cop=data.price_old_cop;
+            data.price_usd=data.price_old_usd;
+            data.price_old_usd='';
+          }
           setOriginal(data);
           setManualCop(data.fixed_cop && data.price_cop>0?String(data.price_cop):'');
           const basePrice = data.price_usd_original || data.price_usd || '';
@@ -85,8 +91,9 @@ export default function ProductEditorPage() {
   const marginPct = parseFloat(form.margin_percent) || 15;
   const computed=calcFinalPrice(priceUsdRaw,marginPct,exchangeRate);
   const samePrice=original && !original.fixed_cop && !manualCop && priceUsdRaw===Number(original.price_usd_original||original.price_usd) && marginPct===Number(original.margin_percent??15);
-  const finalCop=samePrice?Number(original.price_cop):manualCop?Math.round(Number(manualCop)):computed.cop;
-  const finalUsd=samePrice?Number(original.price_usd):manualCop?Math.round(finalCop/exchangeRate*100)/100:computed.usd;
+  const listCop=samePrice?Number(original.price_cop):manualCop?Math.round(Number(manualCop)):computed.cop;
+  const listUsd=samePrice?Number(original.price_usd):manualCop?Math.round(listCop/exchangeRate*100)/100:computed.usd;
+  const {price_cop:finalCop,price_usd:finalUsd}=sale(listCop,listUsd,form.discount_percent||0);
   const preventaDeposit = finalCop > 0 ? Math.round(finalCop * (form.preventa_percent / 100)) : 0;
   const installment3 = finalCop > 0 ? Math.round(finalCop / 3) : 0;
   const installment6 = finalCop > 0 ? Math.round(finalCop / 6) : 0;
@@ -98,9 +105,9 @@ export default function ProductEditorPage() {
       ...form,
       universe:form.universe||null,
       seo_keywords: Array.from(new Set(keywords.split(',').map(k=>k.trim()).filter(Boolean))).slice(0,20),
-      price_usd: finalUsd || priceUsdRaw,
+      price_usd: listUsd || priceUsdRaw,
       price_usd_original: priceUsdRaw,
-      price_cop: finalCop, fixed_cop: Boolean(manualCop),
+      price_cop: listCop, fixed_cop: Boolean(manualCop),
       images: images.map((img, i) => ({ ...img, sort_order: i, is_primary: i === 0, alt: `La Tienda de Comics - ${form.title}` })),
     };
     const res = await fetch(isNew ? '/api/products' : `/api/products/${id}`, { method: isNew ? 'POST' : 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
@@ -254,8 +261,11 @@ export default function ProductEditorPage() {
               </div>
             )}
             <div>
-              <label style={L}>Precio tachado USD <span style={{ color: '#aaa', textTransform: 'none', fontSize: 10 }}>(opcional)</span></label>
-              <input type="number" step="0.01" {...inp('price_old_usd', 'ej. 49.99')} style={S} />
+              <label style={L}>Descuento (%)</label>
+              <input style={S} type="number" min="0" max="99" step="1" value={form.discount_percent||0} onChange={e=>setForm({...form,discount_percent:Number(e.target.value)})}/>
+              {form.discount_percent>0 && <p>Antes <s>${listCop.toLocaleString('es-CO')}</s> · Ahora ${finalCop.toLocaleString('es-CO')} COP</p>}
+              {form.price_old_usd && !form.discount_percent && <><label style={L}>Precio tachado USD <span style={{ color: '#aaa', textTransform: 'none', fontSize: 10 }}>(opcional)</span></label>
+              <input type="number" step="0.01" {...inp('price_old_usd', 'ej. 49.99')} style={S} /></>}
             </div>
           </div>
         </div>
@@ -265,6 +275,7 @@ export default function ProductEditorPage() {
           <h2 style={{ fontSize: 14, fontWeight: 700, color: '#111', marginBottom: 16 }}>Tipo de entrega</h2>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
             {[
+              ...['3-8','8-15','15-30'].map(v=>({v,icon:'',label:v+' días hábiles',sub:'Desde el lanzamiento en preventa'})),
               { v: 'standard', icon: '📦', label: 'Envío estándar', sub: '6-10 días hábiles · USPS/DHL' },
               { v: 'immediate', icon: '⚡', label: 'Entrega inmediata', sub: '2-4 días · Solo Colombia' },
               { v: 'custom', icon: '✏️', label: 'Personalizado', sub: 'Define el tiempo tú mismo' },
@@ -444,6 +455,8 @@ export default function ProductEditorPage() {
             </div>
 
             <div><label style={L}>Palabras clave SEO separadas por comas</label>
+              <p>Se añaden al guardar «tienda comics», «tienda comics online», «tienda comics Colombia» y búsquedas del título y universo.</p>
+              <p>H1 · {form.title} - La Tienda de Comics</p>
               <div style={{display:'flex',gap:8}}><textarea style={S} rows={3} value={keywords} onChange={e=>setKeywords(e.target.value)}/><AIBtn field="seo_keywords"/></div>
             </div>
             {/* SEO checklist */}

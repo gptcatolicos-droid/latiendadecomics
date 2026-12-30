@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import { useCart } from '@/hooks/useCart';
+import {ProductLabels,delivery} from './ProductLabels';
 import SiteNav from '@/components/SiteNav';
 import StoreSections from '@/components/storefront/StoreSections';
 
@@ -11,17 +12,17 @@ interface Product {
   image: string; images?: any[];
   supplier: string; supplier_url: string;
   affiliate_url?: string;
-  delivery_type?: string;
+  delivery_type?: string; preventa_enabled?:boolean; preventa_launch_date?:string;discount_percent?:number;
   category?: string; publisher?: string;
   featured?: boolean; description?: string;
 }
 
 function copFmt(n: number) { return '$' + Math.round(n).toLocaleString('es-CO'); }
 
-export default function ShopPage() {
+export default function ShopPage({recent=[]}:{recent?:Product[]}) {
   const [query, setQuery] = useState('');
   const [chatMessages, setChatMessages] = useState<{role:'user'|'assistant';text:string;products?:Product[]}[]>([
-    { role: 'assistant', text: 'Hola, soy Jarvis ✦ la IA de La Tienda de Comics. ¿Qué cómic, figura o manga estás buscando hoy?' }
+    { role: 'assistant', text: 'Hola, soy Jarvis ✦ la IA de La Tienda de Comics. ¿Qué cómic o libro estás buscando hoy?' }
   ]);
   const [results, setResults] = useState<Product[]>([]);
   const [catalog, setCatalog] = useState<Product[]>([]);
@@ -73,12 +74,12 @@ export default function ShopPage() {
 
   function mapProduct(p: any): Product {
     const cop = p.price_cop || Math.round(parseFloat(p.price_usd) * 4100);
-    const oldCop = p.price_old_usd ? Math.round(parseFloat(p.price_old_usd) * 4100) : undefined;
+    const oldCop = p.price_old_usd && p.price_usd>0 ? Math.round(Number(p.price_old_usd)*cop/p.price_usd) : undefined;
     return {
       id: p.id, title: p.title, slug: p.slug,
       price_usd: parseFloat(p.price_usd), price_cop: cop,
       price_old_usd: p.price_old_usd ? parseFloat(p.price_old_usd) : undefined,
-      price_old_cop: oldCop,
+      price_old_cop: p.price_old_cop || oldCop,preventa_enabled:p.preventa_enabled,preventa_launch_date:p.preventa_launch_date,discount_percent:p.discount_percent,
       image: p.images?.[0]?.url || '', images: p.images || [],
       supplier: p.supplier,
       supplier_url: p.supplier_url || '',
@@ -193,10 +194,8 @@ export default function ShopPage() {
                   ▲ Primera tienda IA de cómics en Colombia
                 </div>
                 <h1 style={{ fontFamily: 'Oswald, sans-serif', fontSize: isMobile ? 44 : 72, fontWeight: 800, color: '#111', textTransform: 'uppercase', letterSpacing: '-.02em', lineHeight: .88, marginBottom: 8 }}>
-                  SOMOS LA<br />
-                  <span style={{ color: 'var(--site-header,#CC0000)', WebkitTextStroke: isMobile ? '1px #0A0A0A' : '2px #0A0A0A' }}>PRIMERA</span><br />
-                  TIENDA IA<br />
-                  <span style={{ fontFamily: 'Georgia, serif', fontStyle: 'italic', fontWeight: 400, textTransform: 'none', fontSize: isMobile ? 30 : 52 }}>de Comics.</span>
+                  Tienda de<br/><span style={{color:'var(--site-header,#CC0000)'}}>cómics</span><br/>
+                  <span style={{fontSize:'.56em'}}>en Colombia</span>
                 </h1>
               </div>
 
@@ -272,9 +271,11 @@ export default function ShopPage() {
                     </div>
 
                     {!searched && (
-                      <div style={{ textAlign: 'center', color: '#bbb', fontSize: 13, paddingTop: 20 }}>
-                        Busca "Batman", "Dark Knight Returns", "Iron Studios"...
-                      </div>
+                      <section style={{marginTop:22}}>
+                        <h2 style={{fontSize:20,marginBottom:6}}>Novedades</h2>
+                        <p style={{fontSize:14,marginBottom:16}}>Explora cómics y novelas gráficas de DC y Marvel o consulta el <a href="/catalogo">catálogo completo</a>.</p>
+                        <ProductGrid products={recent} selected={selected} onSelect={p=>selectProduct(catalog.find(item=>item.id===p.id)||p)} />
+                      </section>
                     )}
 
                     {/* Recently viewed */}
@@ -377,7 +378,7 @@ function ProductCard({ p, isSelected, onClick }: { p: Product; isSelected: boole
       onMouseLeave={() => setHovered(false)}
       className="ltc-product-card"
       style={{ background: '#fff', border: '1.5px solid #EFEFEF', borderRadius: 12, overflow: 'hidden', cursor: 'pointer', boxShadow: hovered ? '0 8px 24px rgba(0,0,0,.14)' : '0 2px 8px rgba(0,0,0,.05)', transition: 'all .18s', transform: hovered ? 'translateY(-3px)' : 'none', position: 'relative' }}>
-      {discountPct && (
+      {!p.discount_percent && discountPct && (
         <div style={{ position: 'absolute', top: 8, right: 8, zIndex: 3, width: 40, height: 40, borderRadius: '50%', background: '#0D0D0D', color: 'white', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 800, lineHeight: 1.1 }}>
           <span>{discountPct}%</span><span>OFF</span>
         </div>
@@ -400,7 +401,8 @@ function ProductCard({ p, isSelected, onClick }: { p: Product; isSelected: boole
         )}
       </div>
       <div style={{ padding: '10px 10px 12px' }}>
-        <div style={{ fontSize: 11, fontWeight: 500, lineHeight: 1.35, color: '#222', marginBottom: 6, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{p.title}</div>
+        <div style={{ fontSize: 11, fontWeight: 500, lineHeight: 1.35, color: '#222', marginBottom: 6, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{p.slug?<a href={'/producto/'+p.slug} onClick={e=>e.stopPropagation()} style={{color:'inherit',textDecoration:'none'}}>{p.title}</a>:p.title}</div>
+        <ProductLabels item={p}/>
         {oldCop && (
           <div style={{ fontSize: 11, color: '#aaa', textDecoration: 'line-through', marginBottom: 1 }}>{copFmt(oldCop)} COP</div>
         )}
@@ -481,6 +483,7 @@ function ProductDetail({ product: p, onClose, whatsapp }: { product: Product; on
 
       {/* Price */}
       <div style={{ background: '#F7F7F7', borderRadius: 12, padding: '12px 14px', marginBottom: 12 }}>
+        <ProductLabels item={p}/>
         {oldCop && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
             <span style={{ fontSize: 13, color: '#aaa', textDecoration: 'line-through' }}>{copFmt(oldCop)} COP</span>
@@ -496,7 +499,7 @@ function ProductDetail({ product: p, onClose, whatsapp }: { product: Product; on
       <div style={{ background: '#f0f7ff', border: '1px solid #bfdbfe', borderRadius: 10, padding: '10px 14px', marginBottom: 14, display: 'flex', gap: 10, alignItems: 'center' }}>
         <span style={{ fontSize: 20 }}>📦</span>
         <div>
-          <div style={{ fontSize: 13, fontWeight: 600, color: '#1e3a5f' }}>{p.delivery_type === 'immediate' ? '2-4 días hábiles' : '6-10 días hábiles'}</div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: '#1e3a5f' }}>{delivery(p)}</div>
           <div style={{ fontSize: 11, color: p.delivery_type === 'immediate' ? '#15803d' : '#3b82f6', marginTop: 1 }}>{p.delivery_type === 'immediate' ? '⚡ Entrega inmediata · Solo Colombia' : isAmazon ? 'Envío directo a tu dirección' : 'USPS/DHL → Tu dirección'}</div>
         </div>
       </div>
@@ -505,7 +508,7 @@ function ProductDetail({ product: p, onClose, whatsapp }: { product: Product; on
       {p.description && <p style={{ fontSize: 13, color: '#555', lineHeight: 1.6, marginBottom: 14 }}>{p.description.slice(0, 300)}{p.description.length > 300 ? '...' : ''}</p>}
 
       {/* CTAs */}
-      {isAmazon ? (
+      {p.preventa_enabled && p.slug ? <a href={'/producto/'+p.slug} style={{display:'block',padding:14,background:'#c00',borderRadius:12,color:'white',textAlign:'center'}}>Ver preventa</a> : isAmazon ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
           {/* Row: Amazon btn + Ver producto */}
           <div style={{ display: 'flex', gap: 8 }}>

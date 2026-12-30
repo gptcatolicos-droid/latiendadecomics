@@ -18,7 +18,7 @@ export default async function CatalogoPage(props: Props) {
   const categoria = getCategory(props);
   await ensureInit();
   const { rows } = await query<CatalogCard>(`
-    SELECT p.id, p.slug, p.title, p.description, p.publisher,
+    SELECT p.discount_percent,p.preventa_enabled,p.id, p.slug, p.title, p.description, p.publisher,
            p.price_cop::integer, p.price_usd::float8,
            (SELECT url FROM product_images WHERE product_id=p.id
             ORDER BY is_primary DESC, sort_order ASC LIMIT 1) AS cover

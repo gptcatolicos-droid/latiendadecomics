@@ -30,6 +30,7 @@ function mergeItems(items: CreateOrderInput['items']) {
   for (const item of items) {
     const key = `${item.product_id}:${item.variant_id || ''}`;
     const existing = merged.get(key);
+    if (existing && existing.is_preventa !== Boolean(item.is_preventa)) throw new OrderInputError('Elige pago completo o preventa para esta edición');
     const quantity = (existing?.quantity || 0) + item.quantity;
     if (quantity > 25) throw new OrderInputError('Máximo 25 unidades por variante');
     merged.set(key, {

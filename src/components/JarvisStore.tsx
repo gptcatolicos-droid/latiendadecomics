@@ -1,6 +1,7 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
+import {ProductLabels,delivery} from './ProductLabels';
 import type { Book } from "@/modules/catalog/store";
 import { usePreviewBag as useCart } from "./usePreviewBag";
 import "./shop.css";
@@ -220,6 +221,7 @@ export default function ShopPage({ initial }: { initial: Book[] }) {
                       <h3>
                         <Link target="_blank" href={"/producto/" + b.slug}>{b.title}</Link>
                       </h3>
+                      <ProductLabels item={b}/><small>{delivery(b)}</small>
                       <div className="j-row">
                         <strong>{price(b)}</strong>
                         <button

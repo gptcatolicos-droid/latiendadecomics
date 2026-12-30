@@ -1,3 +1,4 @@
+import {prepareOffer} from '@/lib/merchandising';
 import {detectUniverse,isUniverse,supplierFromUrl,merchandise} from '@/lib/universes';
 import { NextRequest, NextResponse } from 'next/server';
 import { query, ensureInit, usdToCop, getExchangeRate } from '@/lib/db';
@@ -72,6 +73,8 @@ export async function POST(req: NextRequest) {
   await ensureInit();
 
   const body = await req.json();
+  const invalid = prepareOffer(body);
+  if (invalid) return NextResponse.json({error:invalid},{status:422});
   const universe=body.universe==='Revisar'?null:body.universe||detectUniverse([body.title,body.publisher,body.franchise].join(' '));
   if (body.status==='published'&&!isUniverse(universe))return NextResponse.json({error:'Selecciona DC o Marvel antes de publicar.'},{status:422});
   if (merchandise.test(body.title)||!['comics','libros','manga','novela_grafica'].includes(body.category||'comics'))return NextResponse.json({error:'Solo se admiten libros y cómics.'},{status:422});
@@ -100,8 +103,8 @@ export async function POST(req: NextRequest) {
       delivery_type, margin_percent,
       installments_enabled, installments_options, show_coupon_banner,
       tags, meta_title, meta_description, seo_keywords,
-      publisher, author, year, isbn, characters, franchise, fixed_cop, universe)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37)
+      publisher, author, year, isbn, characters, franchise, fixed_cop, universe, discount_percent, price_old_cop)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39)
   `, [
     id, slug, body.title, body.title_en || null, body.description || '', body.description_en || null,
     body.price_usd, body.price_usd_original || null, priceCop, body.price_old_usd || null,
@@ -109,13 +112,13 @@ export async function POST(req: NextRequest) {
     body.supplier_url || null, body.affiliate_url || null, body.supplier_sku || null,
     body.stock !== undefined ? body.stock : 1, body.status || 'draft',
     body.preventa_enabled || false, body.preventa_percent || 25, body.preventa_launch_date || null,
-    body.delivery_type || 'standard', body.margin_percent || 15,
+    body.delivery_type || '8-15', body.margin_percent || 15,
     body.installments_enabled || false, JSON.stringify(body.installments_options || [3, 6]), body.show_coupon_banner || false,
     JSON.stringify(body.tags || []),
     body.meta_title || null, body.meta_description || null,
     JSON.stringify(body.seo_keywords || []),
     body.publisher || null, body.author || null, body.year || null, body.isbn || null,
-    JSON.stringify(body.characters || []), body.franchise || null, body.fixed_cop===true,isUniverse(universe)?universe:null,
+    JSON.stringify(body.characters || []), body.franchise || null, body.fixed_cop===true,isUniverse(universe)?universe:null,body.discount_percent||0,body.discount_percent?body.price_old_cop:null,
   ]);
 
   if (body.images?.length) {

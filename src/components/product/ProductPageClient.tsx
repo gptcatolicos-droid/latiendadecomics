@@ -1,4 +1,5 @@
 'use client';
+import {ProductLabels,delivery} from '../ProductLabels';
 import { useState, useEffect } from 'react';
 import { useCart } from '@/hooks/useCart';
 import { useRouter } from 'next/navigation';
@@ -85,7 +86,7 @@ export default function ProductPageClient({ product }: { product: Product }) {
 
   function handleAddCart() {
     if (variants.length > 0 && !selectedVariant) return;
-    addItem({ id: product.id, title: product.title, variant_id: selectedVariant?.id, variant_title: selectedVariant?.title, price_usd: priceUSD, price_cop: priceCOP, image_url: images[0]?.url, supplier: product.supplier, product_url: product.supplier_url }, qty);
+    addItem({ id: product.id, title: product.title, variant_id: selectedVariant?.id, variant_title: selectedVariant?.title, price_usd: buyMode==='preventa'?Math.round(priceUSD*preventaPercent)/100:priceUSD, price_cop: buyMode==='preventa'?preventaDeposit:priceCOP, image_url: images[0]?.url, supplier: product.supplier, product_url: product.supplier_url }, qty, buyMode==='preventa');
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
   }
@@ -133,8 +134,8 @@ export default function ProductPageClient({ product }: { product: Product }) {
   }
 
   const deliveryText = product.delivery_type === 'immediate'
-    ? { days: '2-4 días hábiles', sub: '⚡ Entrega inmediata · Solo Colombia', color: '#15803d' }
-    : { days: '6-10 días hábiles', sub: isAmazon ? 'Envío directo a tu dirección' : 'USPS/DHL → Tu dirección', color: '#3b82f6' };
+    ? { days: delivery(product), sub: '⚡ Entrega inmediata · Solo Colombia', color: '#15803d' }
+    : { days: delivery(product), sub: isAmazon ? 'Envío directo a tu dirección' : 'USPS/DHL → Tu dirección', color: '#3b82f6' };
 
   return (
     <>
@@ -209,8 +210,10 @@ export default function ProductPageClient({ product }: { product: Product }) {
         {/* RIGHT — Buy box */}
         <div>
           <h1 style={{ fontFamily: "var(--font-heading,'Oswald',sans-serif)", fontSize: 26, fontWeight: 700, lineHeight: 1.2, marginBottom: 16, color: 'var(--color-h1,#0D0D0D)' }}>
-            {product.title}
+            {product.title} - La Tienda de Comics
           </h1>
+          <ProductLabels item={product}/>
+          {product.price_old_cop>priceCOP && <s>${Number(product.price_old_cop).toLocaleString('es-CO')} COP</s>}
 
           {variants.length > 0 && <div style={{ marginBottom: 16 }}>
             <div style={{ marginBottom: 7, color: '#777', fontSize: 11, fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase' }}>Elige una variante</div>
@@ -251,7 +254,7 @@ export default function ProductPageClient({ product }: { product: Product }) {
               <div style={{ fontSize: 13, color: '#c2410c' }}>Al recibir: ${preventaRemaining.toLocaleString('es-CO')} COP</div>
               {product.preventa_launch_date && (
                 <div style={{ fontSize: 11, color: '#b45309', marginTop: 6 }}>
-                  📅 Lanzamiento: {new Date(product.preventa_launch_date).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' })}
+                  📅 Lanzamiento: {new Date(product.preventa_launch_date.slice(0,10)+'T12:00:00').toLocaleDateString('es-CO', { month: 'long', year: 'numeric' })}
                 </div>
               )}
             </div>

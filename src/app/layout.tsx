@@ -13,11 +13,11 @@ const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.latiendadecomi
 export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
   title: {
-    default: 'La Tienda de Comics — Comprar Cómics Marvel, DC, Manga y Figuras en Colombia',
+    default: 'La Tienda de Comics — Comprar Cómics Marvel y DC en Colombia',
     template: '%s | La Tienda de Comics Colombia',
   },
-  description: 'La mejor tienda de cómics de Colombia. Compra cómics Marvel, DC, Manga japonés y figuras Iron Studios. Busca con Jarvis IA. Envíos a Bogotá, Medellín, Cali y toda Colombia.',
-  keywords: ['tienda de comics colombia','comprar comics colombia','comics marvel colombia','comics dc colombia','manga colombia','figuras iron studios colombia'],
+  description: 'Compra cómics y novelas gráficas de DC y Marvel en Colombia.',
+  keywords: ['tienda comics','tienda de comics colombia','comprar comics colombia','comics marvel colombia','comics dc colombia'],
   authors: [{ name: 'La Tienda de Comics', url: BASE_URL }],
   creator: 'La Tienda de Comics',
   publisher: 'La Tienda de Comics',
@@ -29,13 +29,13 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website', locale: 'es_CO', url: BASE_URL,
     siteName: 'La Tienda de Comics',
-    title: 'La Tienda de Comics — Cómics, Figuras y Manga Colombia',
-    description: 'La tienda líder de cómics Marvel, DC y Manga en Colombia. Figuras Iron Studios y más.',
+    title: 'La Tienda de Comics — Cómics DC y Marvel en Colombia',
+    description: 'Encuentra cómics de Marvel y DC en Colombia.',
     images: [{ url: `${BASE_URL}/logo.webp`, width: 400, height: 400, alt: 'La Tienda de Comics Colombia' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'La Tienda de Comics — Cómics, Figuras y Manga Colombia',
+    title: 'La Tienda de Comics — Cómics DC y Marvel en Colombia',
     description: 'La tienda líder de cómics Marvel, DC y Manga en Colombia.',
     images: [`${BASE_URL}/logo.webp`],
   },
@@ -49,7 +49,7 @@ const orgJsonLd = {
   name: 'La Tienda de Comics',
   url: BASE_URL,
   logo: { '@type': 'ImageObject', url: `${BASE_URL}/logo.webp` },
-  description: 'Tienda especializada en cómics Marvel, DC, Manga y figuras coleccionables en Colombia y LATAM.',
+  description: 'Tienda especializada en cómics Marvel y DC en Colombia.',
   address: { '@type': 'PostalAddress', addressCountry: 'CO' },
   sameAs: ['https://www.facebook.com/LaTiendaDeComicsCo'],
 };

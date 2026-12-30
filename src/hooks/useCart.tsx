@@ -93,10 +93,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     };
     commerce('add_to_cart', [{id:normalized.id,title:normalized.title,price_usd:normalized.price_usd,quantity:qty}]);
     setItems(prev => {
-      const existing = prev.find(i => (i.line_id || i.id) === normalized.line_id && Boolean(i.is_preventa) === isPreventa);
+      const existing = prev.find(i => (i.line_id || i.id) === normalized.line_id);
       let updated: CartItem[];
       if (existing) {
-        updated = prev.map(i => i === existing ? { ...i, quantity: i.quantity + qty } : i);
+        updated = prev.map(i => i === existing ? { ...i, ...normalized, quantity: Boolean(i.is_preventa) === isPreventa ? i.quantity + qty : qty } : i);
       } else {
         updated = [...prev, { ...normalized, quantity: qty, added_at: Date.now() }];
       }

@@ -4,22 +4,16 @@ import ShopPage from '@/components/ShopPage';
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.latiendadecomics.com';
 
+import {ensureInit,query} from '@/lib/db';
+
+const title='La Tienda de Comics | Cómics DC y Marvel en Colombia';
+const description='Encuentra cómics y novelas gráficas de DC y Marvel en Colombia. Consulta novedades, precios en pesos y tiempos de entrega de cada edición.';
 export const metadata: Metadata = {
-  title: { absolute: 'La Tienda de Comics | Cómics y manga en Colombia' },
-  description: 'La mejor tienda de cómics de Colombia. Compra cómics Marvel, DC, Manga japonés y figuras Iron Studios. Busca con Jarvis IA. Envíos a Bogotá, Medellín, Cali y toda Colombia.',
-  keywords: [
-    'tienda de comics colombia', 'comprar comics colombia', 'comics marvel colombia',
-    'comics dc colombia', 'manga colombia', 'figuras iron studios colombia',
-    'tienda comics bogota', 'tienda comics online colombia',
-    'batman comics colombia', 'spider-man colombia', 'dragon ball manga colombia',
-  ],
-  alternates: { canonical: BASE },
-  openGraph: {
-    title: 'La Tienda de Comics — Cómics Marvel, DC, Manga y Figuras Colombia',
-    description: 'Tu tienda de cómics en Colombia. Marvel, DC, Manga y figuras coleccionables. Jarvis IA te ayuda a encontrar lo que buscas.',
-    url: BASE,
-    images: [{ url: `${BASE}/logo.webp`, width: 400, height: 400, alt: 'La Tienda de Comics Colombia' }],
-  },
+  title:{absolute:title}, description,
+  keywords:['tienda comics','tienda comics online colombia','comprar cómics DC en Colombia','comprar cómics Marvel en Colombia'],
+  alternates:{canonical:BASE},
+  openGraph:{title,description,url:BASE,images:[{url:BASE+'/logo.webp',alt:'La Tienda de Comics'}]},
+  twitter:{card:'summary',title,description,images:[BASE+'/logo.webp']},
 };
 
 const homeJsonLd = {
@@ -27,15 +21,22 @@ const homeJsonLd = {
   '@type': 'OnlineStore',
   name: 'La Tienda de Comics',
   url: BASE,
-  description: 'Tienda especializada en cómics Marvel, DC, Manga y figuras coleccionables en Colombia.',
+  description,
   image: `${BASE}/logo.webp`,
 };
 
-export default function HomePage() {
+export default async function HomePage() {
+  await ensureInit();
+  const {rows}=await query(`SELECT p.id,p.slug,p.title,p.supplier,p.affiliate_url,p.category,p.description,p.price_cop,p.price_usd::float8,p.price_old_cop,
+    p.discount_percent,p.preventa_enabled,p.preventa_launch_date,p.delivery_type,
+    (SELECT url FROM product_images WHERE product_id=p.id ORDER BY is_primary DESC,sort_order LIMIT 1) AS image
+    FROM products p WHERE p.status='published' AND p.slug<>'' AND p.category IN ('comics','manga','novela_grafica','libros','book','books')
+    ORDER BY p.created_at DESC,p.id LIMIT 8`);
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd) }} />
-      <ShopPage />
+      <ShopPage recent={rows} />
     </>
   );
 }

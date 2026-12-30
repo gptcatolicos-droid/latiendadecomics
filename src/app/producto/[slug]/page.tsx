@@ -55,19 +55,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const image = product.images?.[0]?.url;
   const productUrl = `${BASE}/producto/${product.slug}`;
 
-  const keywords = [
-    rawTitle.toLowerCase(),
-    `comprar ${rawTitle.toLowerCase()}`,
-    `${rawTitle.toLowerCase()} colombia`,
-    `${rawTitle.toLowerCase()} precio`,
-    publisher.toLowerCase(),
-    `comics ${publisher.toLowerCase()} colombia`,
-    ...(product.seo_keywords || []),
-    ...(product.seo_keywords || []),
-    ...(product.tags || []),
-    `tienda comics colombia`,
-    `comprar ${category} colombia`,
-  ];
+  const keywords = Array.from(new Set(['tienda comics','tienda comics online','tienda comics colombia',
+    'comprar '+rawTitle.toLowerCase()+' en colombia',...(product.seo_keywords || []), ...(product.tags || [])]));
 
   return {
     title: { absolute: seoTitle },
@@ -121,7 +110,7 @@ export default async function ProductPage({ params }: PageProps) {
       url: productUrl,
       priceCurrency: 'COP',
       price: Math.round(priceCop),
-      availability: isInStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      availability: isInStock && product.preventa_enabled ? 'https://schema.org/PreOrder' : isInStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       itemCondition: 'https://schema.org/NewCondition',
       seller: { '@type': 'Organization', name: 'La Tienda de Comics', url: BASE },
     },

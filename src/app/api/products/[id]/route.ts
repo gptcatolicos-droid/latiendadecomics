@@ -1,3 +1,4 @@
+import {prepareOffer} from '@/lib/merchandising';
 import {isUniverse,supplierFromUrl,merchandise} from '@/lib/universes';
 import { NextRequest, NextResponse } from 'next/server';
 import { query, ensureInit, usdToCop } from '@/lib/db';
@@ -23,6 +24,8 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   if (auth) return auth;
   await ensureInit();
   const body = await req.json();
+  const invalid = prepareOffer(body);
+  if (invalid) return NextResponse.json({error:invalid},{status:422});
 
   // Ensure new columns exist (idempotent migrations)
   await query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS affiliate_url TEXT`).catch(() => {});
@@ -71,6 +74,10 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   if (priceUSD !== null) addCoalesce('price_usd', priceUSD);
   if (priceCop !== null) addCoalesce('price_cop', priceCop);
   if (body.price_usd_original !== undefined) add('price_usd_original', parseFloat(body.price_usd_original) || null);
+  if (body.discount_percent !== undefined) {
+    add('discount_percent',body.discount_percent);
+    add('price_old_cop',body.discount_percent?body.price_old_cop:null);
+  }
   if (body.price_old_usd !== undefined) add('price_old_usd', priceOldUSD);
   if (body.category !== undefined) addCoalesce('category', body.category);
   if (body.supplier !== undefined) addCoalesce('supplier', body.supplier);

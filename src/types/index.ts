@@ -32,7 +32,9 @@ export interface Product {
   stock: number;
   status: ProductStatus;
   // Delivery
-  delivery_type?: 'standard' | 'immediate';  // immediate = 2-4 days Colombia only
+  discount_percent?: number;
+  price_old_cop?: number;
+  delivery_type?: 'standard' | 'immediate' | '3-8' | '8-15' | '15-30';  // immediate = 2-4 days Colombia only
   // Pricing
   margin_percent?: number;     // Custom margin override (default 15)
   // Preventa

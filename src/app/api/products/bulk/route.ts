@@ -13,18 +13,18 @@ export async function POST(req: NextRequest) {
     const { type, value, apply_to, category, product_ids } = body;
     let rows;
     if (apply_to === 'category' && category) {
-      rows = await query('SELECT id, price_usd FROM products WHERE category = $1', [category]);
+      rows = await query('SELECT id, CASE WHEN discount_percent>0 THEN price_old_usd ELSE price_usd END AS price_usd FROM products WHERE category = $1', [category]);
     } else if (apply_to === 'selected' && product_ids?.length) {
-      rows = await query(`SELECT id, price_usd FROM products WHERE id = ANY($1)`, [product_ids]);
+      rows = await query(`SELECT id, CASE WHEN discount_percent>0 THEN price_old_usd ELSE price_usd END AS price_usd FROM products WHERE id = ANY($1)`, [product_ids]);
     } else {
-      rows = await query('SELECT id, price_usd FROM products');
+      rows = await query('SELECT id, CASE WHEN discount_percent>0 THEN price_old_usd ELSE price_usd END AS price_usd FROM products');
     }
     for (const p of rows.rows) {
       const newPrice = type === 'percentage'
         ? Math.round(parseFloat(p.price_usd) * (1 + value / 100) * 100) / 100
         : Math.round((parseFloat(p.price_usd) + value) * 100) / 100;
       const cop = await usdToCop(newPrice);
-      await query('UPDATE products SET price_usd = $1, price_cop = $2, updated_at = NOW() WHERE id = $3', [newPrice, cop, p.id]);
+      await query('UPDATE products SET price_usd=round($1::numeric*(100-discount_percent)/100,2), price_cop=round($2::numeric*(100-discount_percent)/100), price_old_cop=CASE WHEN discount_percent>0 THEN $2::integer END,price_old_usd=CASE WHEN discount_percent>0 THEN $1::numeric END,updated_at = NOW() WHERE id = $3', [newPrice, cop, p.id]);
     }
     return NextResponse.json({ success: true, updated: rows.rows.length });
   }

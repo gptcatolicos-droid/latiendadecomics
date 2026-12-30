@@ -1,9 +1,10 @@
 'use client';
+import {ProductLabels} from '@/components/ProductLabels';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 export type CatalogCard = {
-  id: string;
+  discount_percent?:number; preventa_enabled?:boolean; id: string;
   slug: string;
   title: string;
   description: string | null;
@@ -90,7 +91,7 @@ export default function CatalogoContent({ products, categoria }: { products: Cat
                     {img ? <img src={img} alt={p.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 40 }}>📚</div>}
                   </div>
                   <div style={{ padding: '10px 12px 14px' }}>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: '#222', lineHeight: 1.35, marginBottom: 6, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{p.title}</div>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: '#222', lineHeight: 1.35, marginBottom: 6, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{p.title}</div><ProductLabels item={p}/>
                     {p.publisher && <div style={{ fontSize: 10, color: '#aaa', marginBottom: 6 }}>{p.publisher}</div>}
                     <div style={{ fontSize: 14, fontWeight: 800, color: '#CC0000' }}>${cop.toLocaleString('es-CO')} COP</div>
                   </div>

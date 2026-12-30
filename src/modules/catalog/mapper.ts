@@ -3,7 +3,7 @@ import type { Product } from '@/types';
 export function parseProduct(row: any): Product {
   const images = (row.images_json || []).filter((image: any) => image && image.id);
   return {
-    id: row.id, slug: row.slug, title: row.title, title_en: row.title_en,
+    discount_percent:row.discount_percent, price_old_cop:row.price_old_cop, id: row.id, slug: row.slug, title: row.title, title_en: row.title_en,
     description: row.description, description_en: row.description_en,
     price_usd: parseFloat(row.price_usd), price_usd_original: row.price_usd_original ? parseFloat(row.price_usd_original) : undefined,
     price_cop: parseInt(row.price_cop), price_old_usd: row.price_old_usd ? parseFloat(row.price_old_usd) : undefined,

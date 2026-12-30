@@ -154,3 +154,10 @@ body { font-family: var(--font-global, 'Inter', sans-serif); color: var(--color-
 .help-shop input,.help-shop button{padding:14px;border-radius:25px;border:1px solid #ccc;font-size:16px;max-width:100%}
 .help-shop button{background:#cb1122;color:white;font-weight:700;border:none;margin:8px}
 .jarvis,.jarvis *,.help-shop,.help-shop *,.admin-shell,.admin-shell *{font-family:Montserrat,sans-serif!important}
+
+.shop-sticker {
+  display:inline-block; background:#111; color:white; padding:5px 9px;
+  border-radius:6px 6px 6px 1px; transform:rotate(-3deg);
+  font:700 11px/1.2 Montserrat,sans-serif; text-transform:uppercase;
+  box-shadow:0 2px 0 #0002; letter-spacing:.035em;
+}
