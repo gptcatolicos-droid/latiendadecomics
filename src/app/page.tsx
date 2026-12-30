@@ -4,6 +4,7 @@ import ShopPage from '@/components/ShopPage';
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.latiendadecomics.com';
 
+import {merchandise} from '@/lib/universes';
 import {ensureInit,query} from '@/lib/db';
 
 const title='La Tienda de Comics | Cómics DC y Marvel en Colombia';
@@ -31,7 +32,8 @@ export default async function HomePage() {
     p.discount_percent,p.preventa_enabled,p.preventa_launch_date,p.delivery_type,
     (SELECT url FROM product_images WHERE product_id=p.id ORDER BY is_primary DESC,sort_order LIMIT 1) AS image
     FROM products p WHERE p.status='published' AND p.slug<>'' AND p.category IN ('comics','manga','novela_grafica','libros','book','books')
-    ORDER BY p.created_at DESC,p.id LIMIT 8`);
+    AND p.title !~* $1
+    ORDER BY p.created_at DESC,p.id LIMIT 8`,[merchandise.source.replaceAll('\\b','\\y')]);
 
   return (
     <>
