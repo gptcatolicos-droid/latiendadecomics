@@ -1,6 +1,6 @@
 """Validate server-rendered headings and links without running scripts."""
 from html.parser import HTMLParser
-import urllib.request, json
+import urllib.request, json, re
 
 root = 'https://www.latiendadecomics.com'
 
@@ -31,7 +31,8 @@ assert len(home.h1)==1 and 'Tienda de' in home.h1[0] and home.links
 assert home.canonical.rstrip('/')==root
 with urllib.request.urlopen(root+'/api/products?status=published&limit=200',timeout=15) as r:
     rows=json.load(r)['data']['items']
-latest=sorted([x for x in rows if x['category'] in ('comics','libros','novela_grafica','manga','book','books')],key=lambda x:x['created_at'],reverse=True)
+blocked=re.compile(r'\b(action figures?|figurines?|figuras?|statues?|estatuas?|funko|toys?|juguetes?|plush|busts?|t-shirts?|backpack|iron studios|art scale|model kit|dolls?)\b',re.I)
+latest=sorted([x for x in rows if not blocked.search(x['title']) and x['category'] in ('comics','libros','novela_grafica','manga','book','books')],key=lambda x:x['created_at'],reverse=True)
 paths={'/producto/'+x['slug']: x for x in latest}
 dates=[paths[p]['created_at'] for p in home.links if p in paths]
 assert dates[:8]==[x['created_at'] for x in latest[:8]]

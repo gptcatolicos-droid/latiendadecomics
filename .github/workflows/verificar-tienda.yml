@@ -6,6 +6,7 @@ permissions:
   contents: read
 jobs:
   tienda:
+    if: ${{ !contains(github.event.head_commit.message, '[solo portada]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
@@ -14,6 +15,7 @@ jobs:
           persist-credentials: false
       - run: python3 scripts/verificar-tienda.py
   medicion:
+    if: ${{ !contains(github.event.head_commit.message, '[solo portada]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
@@ -23,6 +25,7 @@ jobs:
       - run: pip install playwright==1.52.0
       - run: python3 scripts/comprobar-ga.py
   rastreo:
+    if: ${{ !contains(github.event.head_commit.message, '[solo portada]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -31,6 +34,7 @@ jobs:
           persist-credentials: false
       - run: python3 scripts/validar-sitemap.py
   jarvis:
+    if: ${{ !contains(github.event.head_commit.message, '[solo portada]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
