@@ -23,6 +23,7 @@ export async function parseOrder(row: any): Promise<Order> {
     })),
     subtotal_usd: Number(row.subtotal_usd),
     shipping_usd: Number(row.shipping_usd),
+    shipping_cop: row.shipping_cop ?? undefined, shipping_service:row.shipping_service,
     discount_usd: Number(row.discount_usd),
     total_usd: Number(row.total_usd),
     total_cop: Number(row.total_cop),

@@ -39,6 +39,7 @@ export const createOrderSchema = z.object({
   }).strict().optional(),
   // Accepted for backwards compatibility but never trusted for pricing.
   expected_cop: z.number().int().positive().optional(),
+  shipping_service: cleanText(1,120).optional(),
   shipping_zone: z.enum(['colombia', 'international']).optional(),
 }).strict();
 

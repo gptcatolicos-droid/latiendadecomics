@@ -1,0 +1,2 @@
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipping_cop INTEGER,
+ ADD COLUMN IF NOT EXISTS shipping_service TEXT;

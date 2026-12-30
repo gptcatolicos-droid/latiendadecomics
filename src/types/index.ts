@@ -82,6 +82,8 @@ export interface Order {
   items: OrderItem[];
   subtotal_usd: number;
   shipping_usd: number;
+  shipping_cop?: number;
+  shipping_service?: string;
   discount_usd: number;
   total_usd: number;
   total_cop: number;

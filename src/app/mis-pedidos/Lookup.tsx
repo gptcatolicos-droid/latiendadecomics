@@ -22,7 +22,7 @@ const states: Record<string, string> = {
   rejected: "Pago rechazado",
 };
 
-type Status={status:string;payment_status:string;tracking_carrier:string;tracking_number:string};
+type Status={tracking_status?:string;status:string;payment_status:string;tracking_carrier:string;tracking_number:string};
 export default function Lookup(){
  const [o,setOrder]=useState<Status|null>(null);
  const [notice,setNotice]=useState('');
@@ -40,6 +40,6 @@ export default function Lookup(){
  <button disabled={busy}>{busy?'Consultando…':'Consultar'}</button></form>
  <p role="status">{notice}</p>
  {o&&<section aria-live="polite"><h2>{states[o.status]||'En revisión'}</h2><p>Pago · {states[o.payment_status]||'En revisión'}</p>
- {o.tracking_number&&<p>Guía de {o.tracking_carrier} · {o.tracking_number} {Object.prototype.hasOwnProperty.call(carriers,o.tracking_carrier)&&<a target="_blank" rel="noreferrer" href={carriers[o.tracking_carrier]+encodeURIComponent(o.tracking_number)}>Rastrear envío →</a>}</p>}</section>}
+ {o.tracking_number&&<p>Guía de {o.tracking_carrier} · {o.tracking_number} {Object.prototype.hasOwnProperty.call(carriers,o.tracking_carrier)&&<a target="_blank" rel="noreferrer" href={carriers[o.tracking_carrier]+encodeURIComponent(o.tracking_number)}>Rastrear envío →</a>}</p>}{o.tracking_status&&<p>Estado del envío · {o.tracking_status}</p>}</section>}
  <Link href="/contacto">Contactar con la tienda</Link></main>
 }

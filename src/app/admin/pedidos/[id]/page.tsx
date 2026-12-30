@@ -138,7 +138,8 @@ export default function OrderDetailPage() {
           <div style={{ fontSize: 13, color: '#555', lineHeight: 1.6 }}>
             {order.shipping_address?.line1}<br />
             {order.shipping_address?.city}, {order.shipping_address?.country}<br />
-            Zona: {order.shipping_zone === 'colombia' ? '🇨🇴 Colombia ($5)' : '🌎 Internacional ($30)'}
+            Zona: {order.shipping_zone === 'colombia' ? '🇨🇴 Colombia' : '🌎 Internacional'}
+            {order.shipping_service&&<p>Servicio cotizado · {order.shipping_service}</p>}
           </div>
         </div>
       </div>
@@ -152,7 +153,7 @@ export default function OrderDetailPage() {
         <div style={{ display: 'flex', gap: 8 }}>
           <select value={carrier} onChange={e => setCarrier(e.target.value)}
             style={{ padding: '10px 12px', border: '1.5px solid #E8E8E8', borderRadius: 8, fontFamily: 'inherit', fontSize: 13, background: '#F7F7F7', outline: 'none' }}>
-            {['USPS', 'DHL', 'FedEx', 'UPS', 'Servientrega', 'Coordinadora'].map(c => <option key={c}>{c}</option>)}
+            {['USPS', 'DHL', 'FedEx', 'UPS', 'Servientrega', 'Coordinadora', 'Envia.com', 'Inter Rapidísimo'].map(c => <option key={c}>{c}</option>)}
           </select>
           <input value={tracking} onChange={e => setTracking(e.target.value)}
             placeholder="Ej: 9400111899223456789012"
@@ -170,7 +171,7 @@ export default function OrderDetailPage() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10 }}>
         {[
           { l: 'Total cobrado', v: `$${parseFloat(order.total_usd).toFixed(2)} USD`, c: '#CC0000' },
-          { l: 'Envío cobrado', v: `$${parseFloat(order.shipping_usd || 0).toFixed(2)} USD`, c: '#555' },
+          { l: 'Envío cobrado', v: order.shipping_cop!=null?Number(order.shipping_cop).toLocaleString('es-CO')+' COP':`$${parseFloat(order.shipping_usd || 0).toFixed(2)} USD`, c: '#555' },
           { l: 'Costo estimado', v: `~$${(parseFloat(order.subtotal_usd) / 1.25).toFixed(2)} USD`, c: '#555' },
           { l: 'Ganancia estimada', v: `+$${profit?.toFixed(2) || '0.00'} USD`, c: '#16a34a' },
         ].map(stat => (

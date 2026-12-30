@@ -1,3 +1,4 @@
+import {domesticRates,quote} from '@/lib/envia';
 import { createHash, randomBytes } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { v4 as uuid } from 'uuid';
@@ -58,6 +59,9 @@ export interface CreatedOrder {
 
 export async function createReservedOrder(input: CreateOrderInput): Promise<CreatedOrder> {
   const mergedItems = mergeItems(input.items);
+  const domestic=domesticRates()&&input.shipping_address.country_code==='CO';
+  const delivery=domestic?await quote(input).catch(()=>null):null;
+  if(domestic&&(!delivery||!input.expected_cop||delivery.service!==input.shipping_service))throw new OrderInputError('Vuelve a cotizar el envío antes de pagar.',409);
   const publicToken = randomBytes(32).toString('base64url');
   const publicTokenHash = hashPublicToken(publicToken);
   const orderId = uuid();
@@ -180,7 +184,7 @@ export async function createReservedOrder(input: CreateOrderInput): Promise<Crea
     const zone: ShippingZone = deriveShippingZone(input.shipping_address.country_code);
     const shippingUsd = coupon?.type === 'free_shipping'
       ? 0
-      : await getNumericSetting(client, zone === 'colombia' ? 'shipping_colombia_usd' : 'shipping_international_usd', zone === 'colombia' ? 5 : 30);
+      : delivery ? delivery.cop/exchangeRate : await getNumericSetting(client, zone === 'colombia' ? 'shipping_colombia_usd' : 'shipping_international_usd', zone === 'colombia' ? 5 : 30);
     const discountUsd = calculateDiscount(subtotalUsd, coupon && { type: coupon.type, value: Number(coupon.value) });
     const totalUsd = roundMoney(Math.max(0, subtotalUsd + shippingUsd - discountUsd));
     const totalCop = copSummary(subtotalCop,shippingUsd,exchangeRate,coupon && {type:coupon.type,value:Number(coupon.value)}).total;
@@ -224,6 +228,7 @@ export async function createReservedOrder(input: CreateOrderInput): Promise<Crea
       ]
     );
 
+    await client.query("UPDATE orders SET shipping_cop=$2,shipping_service=$3 WHERE id=$1",[orderId,Math.round(shippingUsd*exchangeRate),delivery?.service||null]);
     let capturedCartId: string | null = null;
     if (input.cart_id) {
       const cart = await client.query(

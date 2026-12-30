@@ -18,7 +18,7 @@ const COUNTRIES = [
 ];
 
 
-export type Pricing={exchangeRate:number;colombiaShippingUsd:number;internationalShippingUsd:number};
+export type Pricing={domesticRates?:boolean;exchangeRate:number;colombiaShippingUsd:number;internationalShippingUsd:number};
 type Line={id:string;line_id?:string;slug?:string;title:string;variant_id?:string;variant_title?:string;image_url?:string;quantity:number;stock?:number;price_usd:number;price_cop:number;is_preventa?:boolean};
 type Preview={items:Line[];ready:boolean;updateQty:(id:string,quantity:number)=>void};
 const pesos=(n:number)=>'$'+n.toLocaleString('es-CO');
@@ -45,7 +45,7 @@ export default function Checkout({pricing,demo,preview}:{pricing:Pricing;demo?:L
   const [marketingConsent, setMarketingConsent] = useState(false);
   const [form, setForm] = useState({
     name: '', email: '', phone: '',
-    line1: '', city: '', postal: '',
+    state:'', line1: '', city: '', postal: '',
   });
 
   useEffect(() => {
@@ -85,7 +85,27 @@ export default function Checkout({pricing,demo,preview}:{pricing:Pricing;demo?:L
   }, [testing, cart, cartId, form.email, marketingConsent, setCustomerEmail]);
 
   const zone = COUNTRIES.find(c => c.code === country)?.zone || 'colombia';
-  const shippingUsd = zone === 'colombia' ? pricing.colombiaShippingUsd : pricing.internationalShippingUsd;
+  const dynamic=!testing&&zone==='colombia'&&pricing.domesticRates;
+  const payload=JSON.stringify({
+    customer:{name:form.name,email:form.email,phone:form.phone},
+    shipping_address:{line1:form.line1,city:form.city,state:form.state,postal_code:form.postal,country:'Colombia',country_code:country},
+    items:cart.map(i=>({product_id:i.id,variant_id:i.variant_id||undefined,quantity:i.quantity,is_preventa:Boolean(i.is_preventa)}))
+  });
+  const [rate,setRate]=useState<{key:string;cop:number;service:string}|null>(null);
+  const [quoting,setQuoting]=useState(false);
+  const delivery=dynamic&&rate?.key===payload?rate:null;
+  const pending=dynamic&&!delivery;
+  async function calculate(){
+    setQuoting(true);setError('');
+    try{
+      const response=await fetch('/api/shipping/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:payload});
+      if(!response.ok)throw new Error();
+      const result=await response.json();
+      setRate({...result,key:payload});
+    }catch{setError('No pudimos cotizar. Revisa tus datos y el código postal de seis dígitos o contáctanos.')}
+    finally{setQuoting(false)}
+  }
+  const shippingUsd = delivery?delivery.cop/pricing.exchangeRate:zone === 'colombia' ? pricing.colombiaShippingUsd : pricing.internationalShippingUsd;
   const subtotal = cart.reduce((s, i) => s + i.price_usd * i.quantity, 0);
   const summary=copSummary(cart.reduce((sum,i)=>sum+(Number(i.price_cop)||Math.round(i.price_usd*pricing.exchangeRate))*i.quantity,0),shippingUsd,pricing.exchangeRate,couponApplied);
   const totalCop = summary.total;
@@ -109,7 +129,7 @@ export default function Checkout({pricing,demo,preview}:{pricing:Pricing;demo?:L
 
   const belowMin=Number(couponApplied?.min_order_usd)>subtotal;
   async function submit(){
-    if(loading||!cart.length||belowMin)return;
+    if(pending||loading||!cart.length||belowMin)return;
     setError('');setNotice('');
     if(demo){
       setNotice(demo.stock!==-1&&Number(demo.stock)<cart[0].quantity?'No hay suficientes unidades disponibles.':'Total de prueba · '+pesos(totalCop)+' COP. No se creó ningún pedido ni se realizó un cobro.');
@@ -140,12 +160,12 @@ export default function Checkout({pricing,demo,preview}:{pricing:Pricing;demo?:L
         body: JSON.stringify({
           customer: { name: form.name, email: form.email, phone: form.phone, country },
           shipping_address: {
-            line1: form.line1, city: form.city, postal_code: form.postal,
+            state:dynamic?form.state:undefined,line1: form.line1, city: form.city, postal_code: form.postal,
             country: selectedCountry.name, country_code: country,
           },
           items: cart.map(i => ({ product_id: i.id, variant_id: i.variant_id || undefined, quantity: i.quantity, is_preventa: Boolean(i.is_preventa) })),
           coupon_code: couponApplied?.code || null,
-          shipping_zone: zone, expected_cop:totalCop,
+          shipping_service:delivery?.service, shipping_zone: zone, expected_cop:totalCop,
           cart_id: marketingConsent ? cartId : undefined,
           attribution: {
             source: params.get('utm_source') || undefined,
@@ -158,6 +178,7 @@ export default function Checkout({pricing,demo,preview}:{pricing:Pricing;demo?:L
         }),
       });
       const data = await r.json();
+      if(r.status===409)setRate(null);
       if (!data.success) { setError(data.error || 'Error al crear el pedido'); return; }
 
       if(data.data?.payment_init_point)window.location.assign(data.data.payment_init_point);
@@ -186,14 +207,19 @@ export default function Checkout({pricing,demo,preview}:{pricing:Pricing;demo?:L
         <h2>Entrega</h2>
         <div className="field-grid">
           {field('name','Nombre y apellido','name')}
-          {field('phone','Teléfono (opcional)','tel','tel',0,40,true)}
+          {field('phone',dynamic?'Teléfono':'Teléfono (opcional)','tel','tel',dynamic?7:0,40,!dynamic)}
           <label>País<select value={country} onChange={e=>{setCountry(e.target.value);setNotice('')}}>
             {COUNTRIES.map(c=><option key={c.code} value={c.code}>{c.name.split(' ')[0]==='Estados'?'Estados Unidos':c.name.split(' ')[0]}</option>)}
           </select></label>
           {field('city','Ciudad','address-level2','text',2,100)}
           {field('line1','Dirección de entrega','street-address','text',4,200)}
-          {field('postal','Código postal (opcional)','postal-code','text',0,24,true)}
+          {dynamic&&<label>Departamento<select required value={form.state} onChange={e=>setForm({...form,state:e.target.value})}><option value="">Selecciona</option>
+            {Object.entries({AMA:'Amazonas',ANT:'Antioquia',ARA:'Arauca',ATL:'Atlántico',DC:'Bogotá D.C.',BOL:'Bolívar',BOY:'Boyacá',CAL:'Caldas',CAQ:'Caquetá',CAS:'Casanare',CAU:'Cauca',CES:'Cesar',CHO:'Chocó',COR:'Córdoba',CUN:'Cundinamarca',GUA:'Guainía',GUV:'Guaviare',HUI:'Huila',LAG:'La Guajira',MAG:'Magdalena',MET:'Meta',NAR:'Nariño',NSA:'Norte de Santander',PUT:'Putumayo',QUI:'Quindío',RIS:'Risaralda',SAP:'San Andrés y Providencia',SAN:'Santander',SUC:'Sucre',TOL:'Tolima',VAC:'Valle del Cauca',VAU:'Vaupés',VID:'Vichada'}).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+          </select></label>}
+          {field('postal',dynamic?'Código postal':'Código postal (opcional)','postal-code','text',dynamic?6:0,dynamic?6:24,!dynamic)}
         </div>
+        {pending&&<><p className="legal">Al cotizar, compartimos tus datos de entrega con Envia.com para calcular el envío desde Chía.</p>
+        <button className="pay" type="button" disabled={quoting} onClick={e=>{if(e.currentTarget.form?.reportValidity())calculate()}}>{quoting?'Cotizando…':'Cotizar envío'}</button></>}
         <p className="legal">Consulta nuestros <a href="/terminos" target="_blank">términos</a> y la <a href="/privacidad" target="_blank">política de privacidad</a>.</p>
       </section>
       <aside>
@@ -219,10 +245,10 @@ export default function Checkout({pricing,demo,preview}:{pricing:Pricing;demo?:L
         {couponError&&<p role="alert">{couponError}</p>}
         {belowMin&&<p role="alert">El carrito no alcanza el mínimo del cupón.</p>}
         <div className="amount"><span>Subtotal</span>{pesos(summary.subtotal)}</div>
-        <div className="amount"><span>Envío {zone==='colombia'?'en Colombia':'internacional'}</span>{summary.shipping?pesos(summary.shipping):'Gratis'}</div>
+        <div className="amount"><span>Envío {delivery?.service||(zone==='colombia'?'en Colombia':'internacional')}</span>{pending?'Por cotizar':summary.shipping?pesos(summary.shipping):'Gratis'}</div>
         {summary.discount>0&&<div className="amount"><span>Descuento</span>−{pesos(summary.discount)}</div>}
-        <div className="amount grand"><strong>Total</strong><strong><small>COP</small> {pesos(totalCop)}</strong></div>
-        <button type="submit" className="pay" disabled={loading||belowMin||totalCop<=0}>{loading?'Procesando…':testing?'Probar compra':'Comprar'}</button>
+        <div className="amount grand"><strong>Total</strong><strong>{pending?'Por confirmar':'COP '+pesos(totalCop)}</strong></div>
+        <button type="submit" className="pay" disabled={pending||loading||belowMin||totalCop<=0}>{loading?'Procesando…':testing?'Probar compra':'Comprar'}</button>
         <p className="method">Pago seguro con <strong>Mercado Pago</strong> en pesos colombianos.</p>
         {error&&<p role="alert">{error}</p>}
         {notice&&<p role="status">{notice}</p>}
