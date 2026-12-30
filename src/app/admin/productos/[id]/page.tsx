@@ -1,18 +1,10 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import {sale} from '@/lib/merchandising';
+
 import Link from 'next/link';
 import { calculateProductSeoScore, getSeoColor } from '@/lib/seo-score';
 import ProductCommercePanels from '@/components/admin/ProductCommercePanels';
-
-function calcFinalPrice(priceUsd: number, marginPercent: number, exchangeRate = 4100) {
-  if (!priceUsd || priceUsd <= 0) return { usd: 0, cop: 0 };
-  const withMargin = priceUsd * (1 + marginPercent / 100);
-  const withFee = withMargin;
-  const usd = Math.round(withFee * 100) / 100;
-  return { usd, cop: Math.round(usd * exchangeRate) };
-}
 
 export default function ProductEditorPage() {
   const router = useRouter();
@@ -65,7 +57,7 @@ export default function ProductEditorPage() {
             data.price_old_usd='';
           }
           setOriginal(data);
-          setManualCop(data.fixed_cop && data.price_cop>0?String(data.price_cop):'');
+          setManualCop(data.price_cop>0?String(data.price_cop):'');
           const basePrice = data.price_usd_original || data.price_usd || '';
           setForm((prev: any) => ({
             ...prev, ...data,
@@ -87,13 +79,9 @@ export default function ProductEditorPage() {
   const S: React.CSSProperties = { width: '100%', padding: '10px 12px', border: '1px solid #e0e0e0', borderRadius: 9, fontSize: 13, fontFamily: 'inherit', outline: 'none', background: '#fff', boxSizing: 'border-box' };
   const L: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: '#666', textTransform: 'uppercase', letterSpacing: '.06em', display: 'block', marginBottom: 5 };
 
-  const priceUsdRaw = parseFloat(form.price_usd) || 0;
-  const marginPct = parseFloat(form.margin_percent) || 15;
-  const computed=calcFinalPrice(priceUsdRaw,marginPct,exchangeRate);
-  const samePrice=original && !original.fixed_cop && !manualCop && priceUsdRaw===Number(original.price_usd_original||original.price_usd) && marginPct===Number(original.margin_percent??15);
-  const listCop=samePrice?Number(original.price_cop):manualCop?Math.round(Number(manualCop)):computed.cop;
-  const listUsd=samePrice?Number(original.price_usd):manualCop?Math.round(listCop/exchangeRate*100)/100:computed.usd;
-  const {price_cop:finalCop,price_usd:finalUsd}=sale(listCop,listUsd,form.discount_percent||0);
+  const listCop=Number(manualCop)||0;
+  const finalCop=Math.round(listCop*(100-(form.discount_percent||0))/100);
+  const finalUsd=finalCop/exchangeRate;
   const preventaDeposit = finalCop > 0 ? Math.round(finalCop * (form.preventa_percent / 100)) : 0;
   const installment3 = finalCop > 0 ? Math.round(finalCop / 3) : 0;
   const installment6 = finalCop > 0 ? Math.round(finalCop / 6) : 0;
@@ -107,9 +95,9 @@ export default function ProductEditorPage() {
       supplier_url:form.supplier==='manual'?'':form.supplier_url,
       universe:form.universe||null,
       seo_keywords: Array.from(new Set(keywords.split(',').map(k=>k.trim()).filter(Boolean))).slice(0,20),
-      price_usd: listUsd || priceUsdRaw,
-      price_usd_original: priceUsdRaw,
-      price_cop: listCop, fixed_cop: Boolean(manualCop),
+      price_cop:listCop, fixed_cop:true,
+      price_usd:undefined,price_usd_original:undefined,price_old_usd:undefined,
+      price_old_cop:form.discount_percent||original?.discount_percent?null:form.price_old_cop,
       images: images.map((img, i) => ({ ...img, sort_order: i, is_primary: i === 0, alt: `La Tienda de Comics - ${form.title}` })),
     };
     const res = await fetch(isNew ? '/api/products' : `/api/products/${id}`, { method: isNew ? 'POST' : 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
@@ -246,43 +234,19 @@ export default function ProductEditorPage() {
           </div>
         </div>
 
-        {/* PRECIO Y MARGEN */}
-        <div style={{ background: '#fff', border: '1px solid #ebebeb', borderRadius: 14, padding: 20 }}>
-          <h2 style={{ fontSize: 14, fontWeight: 700, color: '#111', marginBottom: 16 }}>Precio y margen</h2>
-          <label style={L}>Precio final en COP · prioridad sobre el cálculo automático</label>
-          <input style={S} type="number" min="1" value={manualCop} placeholder="Automático" onChange={e=>setManualCop(e.target.value)}/>
-          <p>Colombia $ {finalCop.toLocaleString('es-CO')} · Internacional US$ {finalUsd.toFixed(2)}</p>
-          <button type="button" onClick={()=>{setOriginal(null);setManualCop('')}}>Calcular desde el costo</button>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <div>
-                <label style={L}>Precio base USD (proveedor) * <span style={{ color: '#aaa', fontSize: 9, textTransform: 'none' }}>sin margen</span></label>
-                <input type="number" step="0.01" {...inp('price_usd', '34.99')} style={S} />
-              </div>
-              <div>
-                <label style={L}>Margen % <span style={{ color: '#aaa', fontSize: 10, textTransform: 'none' }}>default 48</span></label>
-                <input type="number" step="1" value={form.margin_percent ?? 15} onChange={e => setForm((f: any) => ({ ...f, margin_percent: parseFloat(e.target.value) || 15 }))} style={S} />
-              </div>
-            </div>
-            {priceUsdRaw > 0 && (
-              <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 10, padding: '12px 14px' }}>
-                <div style={{ fontSize: 11, color: '#166534', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 8 }}>Precio final al cliente</div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, fontSize: 12 }}>
-                  <div><div style={{ color: '#888' }}>Base</div><div style={{ fontWeight: 700 }}>${priceUsdRaw.toFixed(2)} USD</div></div>
-                  <div><div style={{ color: '#888' }}>+ {marginPct}% margen</div><div style={{ fontWeight: 700 }}>${(priceUsdRaw * (1 + marginPct / 100)).toFixed(2)} USD</div></div>
-                  <div><div style={{ color: '#888' }}>Venta USD</div><div style={{ fontWeight: 700, color: '#CC0000' }}>${finalUsd.toFixed(2)} USD</div></div>
-                </div>
-                <div style={{ marginTop: 10, padding: '8px 0 0', borderTop: '1px solid #bbf7d0', fontSize: 14, fontWeight: 800, color: '#CC0000' }}>
-                  ${finalCop.toLocaleString('es-CO')} COP (~TRM {exchangeRate.toLocaleString()})
-                </div>
-              </div>
-            )}
+        <div style={{background:'white',border:'1px solid #eee',padding:20,borderRadius:14}}>
+          <h2 style={{fontSize:16,marginBottom:16}}>Precio de venta</h2>
+          <div style={{display:'grid',gap:14}}>
+            <label style={L}>Precio antes del descuento (COP)
+              <input type="number" step="1" min="0" style={S} value={manualCop} onChange={e=>setManualCop(e.target.value)} placeholder="Ej. 154000"/>
+            </label>
+            <label><input type="checkbox" checked={form.show_usd!==false} onChange={e=>setForm({...form,show_usd:e.target.checked})}/> Mostrar también el equivalente en dólares</label>
+            <p>Venta · ${finalCop.toLocaleString('es-CO')} COP {form.show_usd!==false&&<>≈ US$ {finalUsd.toFixed(2)}</>}</p>
+            <small>El precio en pesos queda fijo. El equivalente en dólares cambia con la TRM. Mercado Pago cobra en COP.</small>
             <div>
               <label style={L}>Descuento (%)</label>
               <input style={S} type="number" min="0" max="99" step="1" value={form.discount_percent||0} onChange={e=>setForm({...form,discount_percent:Number(e.target.value)})}/>
               {form.discount_percent>0 && <p>Antes <s>${listCop.toLocaleString('es-CO')}</s> · Ahora ${finalCop.toLocaleString('es-CO')} COP</p>}
-              {form.price_old_usd && !form.discount_percent && <><label style={L}>Precio tachado USD <span style={{ color: '#aaa', textTransform: 'none', fontSize: 10 }}>(opcional)</span></label>
-              <input type="number" step="0.01" {...inp('price_old_usd', 'ej. 49.99')} style={S} /></>}
             </div>
           </div>
         </div>
@@ -552,7 +516,7 @@ export default function ProductEditorPage() {
           <div style={{ background: 'white', borderRadius: 8, padding: '10px 14px', marginBottom: 12, border: '1px solid #e2e8f0', fontSize: 12, color: '#374151', lineHeight: 1.6 }}>
             <b>Vista previa del post:</b><br />
             🎉 {form.title || 'Título del producto'}<br />
-            💥 Precio: ${Math.round(parseFloat(form.price_usd || '0') * exchangeRate).toLocaleString('es-CO')} COP<br />
+            💥 Precio: ${finalCop.toLocaleString('es-CO')} COP<br />
             🛒 Ver producto en latiendadecomics.com
           </div>
 
@@ -566,7 +530,7 @@ export default function ProductEditorPage() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                   title: form.title, description: form.description, slug: form.slug,
-                  price_cop: parseFloat(form.price_usd || '0') * exchangeRate,
+                  price_cop: finalCop,
                   imageUrl: images[0]?.url || '',
                   targets,
                 }),

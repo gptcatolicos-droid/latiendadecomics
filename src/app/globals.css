@@ -161,3 +161,9 @@ body { font-family: var(--font-global, 'Inter', sans-serif); color: var(--color-
   font:700 11px/1.2 Montserrat,sans-serif; text-transform:uppercase;
   box-shadow:0 2px 0 #0002; letter-spacing:.035em;
 }
+.store-links {display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between;border-top:1px solid #eee;padding:18px 4vw;margin:auto;max-width:1480px;color:#505055;background:#fff}
+.store-links nav {display:flex;flex-wrap:wrap;gap:10px 22px}
+.store-links nav a {color:inherit;font:400 12px/1.6 Montserrat,sans-serif;text-decoration:none}
+.store-links nav:last-child a {font-weight:700;color:#141414}
+.store-links a:hover {color:#d91b26;text-decoration:underline}
+@media(min-width:1000px) and (min-height:680px){.jarvis:has(+ .store-links){height:calc(100dvh - 60px)}}

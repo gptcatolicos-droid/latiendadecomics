@@ -1,0 +1,57 @@
+.purchase {max-width:1260px;margin:auto;padding:0 4vw 48px;color:#141416;background:white;min-height:calc(100dvh - 60px)}
+.purchase,.purchase * {font-family:Montserrat,sans-serif;box-sizing:border-box}
+.purchase header,.purchase .amount,.purchase .qty,.purchase .edit-line,.purchase .coupon {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.purchase header {padding:15px 0;border-bottom:1px solid #eaeaea}
+.purchase header img {width:156px;display:block}
+.purchase header a {font-size:13px;font-weight:700;text-decoration:none;color:inherit}
+.purchase form {display:grid;grid-template-columns:1fr 1fr;gap:6%;padding-top:36px;align-items:start}
+.purchase h1 {font-size:clamp(34px,3.2vw,54px);line-height:1.03;letter-spacing:-.055em}
+.purchase h1 span,.purchase h2 span {color:#d91b26}
+.purchase h2 {font-size:22px;letter-spacing:-.04em;margin:26px 0 16px}
+.purchase h3 {font-size:16px;line-height:1.35;letter-spacing:-.025em;margin:0}
+.purchase label {display:block;font-size:13px;line-height:1.45;font-weight:700}
+.purchase input:not([type=checkbox]),.purchase select {width:100%;background:white;border:1px solid #d7d7dc;border-radius:10px;padding:12px;font-size:15px;margin-top:6px;min-width:0;color:#141416}
+.purchase :focus-visible {outline:2px solid #db1928;outline-offset:2px}
+.purchase .field-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.purchase .opt-in {display:flex;align-items:flex-start;gap:9px;margin-top:12px;font-size:12px;font-weight:400;color:#515157}
+.purchase .opt-in input {flex:none;accent-color:#db1928;width:16px;height:16px}
+.purchase .legal,.purchase .method,.purchase .test-note {font-size:12px;line-height:1.6;color:#565659;margin-top:16px}
+.purchase .legal a {color:inherit;text-decoration:underline}
+.purchase aside {padding:26px 30px 22px;background:#f8f8f9;border-radius:22px;min-width:0}
+.purchase aside h2 {margin:0}
+.purchase .cart-line {display:flex;align-items:flex-start;gap:18px;padding:22px 0;border-bottom:1px solid #dedee2;overflow-wrap:anywhere}
+.purchase .cart-line>div {flex:1;min-width:0}
+.purchase .cart-line img {object-fit:contain;width:19%;max-height:136px;filter:drop-shadow(1px 3px 4px #0002)}
+.purchase button {border:1px solid #ddd;border-radius:40px;padding:12px 15px;background:white;color:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.purchase .edit-line {justify-content:flex-start;flex-wrap:wrap;margin-top:14px}
+.purchase .qty {background:white;border:1px solid #ddd;border-radius:40px;font-size:13px}
+.purchase .edit-line button {border:0;background:none;padding:9px 11px}
+.purchase .edit-line>button {color:#bb121d;padding-inline:0}
+.purchase button:disabled {opacity:.45;cursor:default}
+.purchase .coupon {margin:20px 0 26px}
+.purchase .coupon input:not([type=checkbox]) {margin:0;font-size:14px}
+.purchase .coupon button {background:#171717;color:white;border:none;padding:13px 20px}
+.purchase .amount {margin:15px 0;font-size:14px}
+.purchase .grand {border-top:1px solid #dedee2;padding-top:19px;font-size:23px;letter-spacing:-.04em}
+.purchase small {color:#59595f;font-size:12px;letter-spacing:normal}
+.purchase .pay {width:100%;background:#d91b26;border:none;color:white;padding:16px;font-size:16px;margin-top:6px}
+.purchase .pay:hover {background:#ba1220}
+.purchase .method {text-align:center}
+.purchase [role=alert],.purchase [role=status] {font-size:14px;margin:12px 0;color:#ac1018;line-height:1.55}
+.purchase [role=status] {color:#146242}
+.purchase .empty-cart {padding-block:12vh;text-align:center}
+.purchase .empty-cart h1 {margin-bottom:25px}
+@media(max-width:850px){
+ .purchase form {display:flex;flex-direction:column;gap:28px;padding-top:24px}
+ .purchase aside,.purchase .shipping {width:100%}
+ .purchase aside {padding:20px 16px}
+ .purchase .cart-line {gap:12px;display:grid;grid-template-columns:24% 1fr}
+ .purchase .cart-line img {width:100%;grid-row:1/3}
+ .purchase .cart-line strong {grid-column:2}
+ .purchase header img {width:115px}
+ .purchase header a {font-size:12px}
+ .purchase input:not([type=checkbox]),.purchase select {font-size:16px}
+ .purchase .field-grid {gap:12px}
+ .purchase .field-grid label:nth-child(5),.purchase .field-grid label:nth-child(6) {grid-column:1/-1}
+}
+@media(max-width:420px){.purchase .field-grid {grid-template-columns:1fr}}

@@ -17,7 +17,7 @@ async function getOrder(orderId: string, token?: string) {
     await ensureInit();
     const result = await query(
       `SELECT id, order_number, status, payment_status, shipping_zone,
-       shipping_usd, discount_usd, total_usd
+       shipping_usd, discount_usd, total_usd,total_cop,checkout_provider
        FROM orders WHERE id = $1 AND public_token_hash = $2`,
       [orderId, hashPublicToken(token)]
     );
@@ -90,17 +90,17 @@ export default async function ConfirmacionPage({ params, searchParams }: {
             return (
               <div key={index} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #E8E8E8', fontSize: 13 }}>
                 <span style={{ color: '#555' }}>{item.product_title} × {item.quantity}</span>
-                <span>${(unitPrice * item.quantity).toFixed(2)}</span>
+                <span>${(unitPrice * item.quantity).toFixed(2)} USD</span>
               </div>
             );
           })}
 
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', fontSize: 13, color: '#999' }}>
-            <span>Envío</span><span>${Number(order.shipping_usd).toFixed(2)}</span>
+            <span>Envío</span><span>${Number(order.shipping_usd).toFixed(2)} USD</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 17, fontWeight: 700, paddingTop: 12, borderTop: '1.5px solid #E8E8E8', marginTop: 8 }}>
             <span>Total</span>
-            <span style={{ color: '#CC0000' }}>${Number(order.total_usd).toFixed(2)} USD</span>
+            <span style={{ color: '#CC0000' }}>{order.checkout_provider==='mercadopago'?'$'+Number(order.total_cop).toLocaleString('es-CO')+' COP':'$'+Number(order.total_usd).toFixed(2)+' USD'}</span>
           </div>
         </div>
 

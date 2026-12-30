@@ -2,7 +2,7 @@ import MercadoPago, { Payment, Preference } from 'mercadopago';
 import type { Order } from '@/types';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://latiendadecomics.com';
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.latiendadecomics.com').replace(/\/$/,'');
 
 function getClient() {
   const accessToken = process.env.MP_ACCESS_TOKEN;
@@ -12,6 +12,7 @@ function getClient() {
 
 // ── CREATE PREFERENCE ─────────────────────────
 export async function createPaymentPreference(order: Order, publicToken: string) {
+  if(!process.env.MP_WEBHOOK_SECRET)throw new Error('Falta configurar notificaciones de pago');
   const preference = new Preference(getClient());
 
   // Charge the server-calculated total as one immutable line. This keeps the
@@ -52,6 +53,7 @@ export async function createPaymentPreference(order: Order, publicToken: string)
     },
   });
 
+  if(!result.init_point||!/^https:\/\/([a-z0-9-]+\.)*mercadopago\.com(\.co)?\//i.test(result.init_point))throw new Error('Mercado Pago no devolvió un enlace de pago válido');
   return result;
 }
 

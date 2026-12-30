@@ -126,7 +126,7 @@ export async function createReservedOrder(input: CreateOrderInput): Promise<Crea
         : undefined;
       const unitCop=Number(variant?.price_cop ?? (variant?.price_usd!=null?Math.round(priceUsd*exchangeRate):product.price_cop));
       if(!Number.isSafeInteger(unitCop)||unitCop<=0)throw new OrderInputError('Precio en pesos no disponible.');
-      if(item.is_preventa&&!isPreventa)throw new OrderInputError('Esta preventa ya terminó. Actualiza la bolsa.');
+      if(item.is_preventa&&!isPreventa)throw new OrderInputError('Esta preventa ya terminó. Actualiza el carrito.');
       subtotalCop+=(isPreventa?Math.round(unitCop*Number(product.preventa_percent)/100):unitCop)*item.quantity;
       const chargedUnitPrice = preventaAmount ?? priceUsd;
       const imageResult = await client.query(
@@ -185,7 +185,7 @@ export async function createReservedOrder(input: CreateOrderInput): Promise<Crea
     const totalUsd = roundMoney(Math.max(0, subtotalUsd + shippingUsd - discountUsd));
     const totalCop = copSummary(subtotalCop,shippingUsd,exchangeRate,coupon && {type:coupon.type,value:Number(coupon.value)}).total;
     if(totalCop<=0||!Number.isSafeInteger(totalCop))throw new OrderInputError('Total inválido.');
-    if(input.expected_cop!==undefined && input.expected_cop!==totalCop)throw new OrderInputError('El total cambió. Actualiza la bolsa antes de pagar.',409);
+    if(input.expected_cop!==undefined && input.expected_cop!==totalCop)throw new OrderInputError('El total cambió. Actualiza el carrito antes de pagar.',409);
 
     const year = new Date().getUTCFullYear();
     const sequence = await client.query(

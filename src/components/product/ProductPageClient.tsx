@@ -1,4 +1,5 @@
 'use client';
+import StoreFooter from '@/components/StoreFooter';
 import {ProductLabels,delivery} from '../ProductLabels';
 import { useState, useEffect, useRef } from 'react';
 import { useCart } from '@/hooks/useCart';
@@ -97,7 +98,7 @@ export default function ProductPageClient({product,preview}:{product:Product;pre
   function handleBuyNow() { handleAddCart(); setTimeout(() => router.push('/checkout'), 300); }
 
   const canBuy=inStock && priceCOP>0 && priceUSD>0 && Number.isFinite(priceUSD) && Number.isFinite(priceCOP) && !(preview&&selectedVariant);
-  const usd=preview?.usd||false;
+  const usd=false;
   const money=(cop:number,dollars:number)=>usd?'US$ '+dollars.toFixed(2):'$'+cop.toLocaleString('es-CO');
   const author=product.author?.trim();
   const credits=[author && 'por '+author,product.publisher && 'de '+product.publisher, product.year && 'publicada en '+product.year].filter(Boolean).join(', ');
@@ -171,6 +172,7 @@ export default function ProductPageClient({product,preview}:{product:Product;pre
               <s>{money(Number(product.price_old_cop),Number(product.price_old_usd))}</s>}
             {priceCOP>0&&priceUSD>0&&Number.isFinite(priceCOP)&&Number.isFinite(priceUSD)?<>{money(priceCOP,priceUSD)} <small>{usd?'USD':'COP'}</small></>:'Precio por confirmar'}
           </div>
+          {product.show_usd!==false&&Number.isFinite(priceUSD)&&priceUSD>0&&<small style={{display:'block',marginBottom:10}}>≈ US$ {priceUSD.toFixed(2)}</small>}
           <div className="edition-delivery">Entrega estimada en {delivery(product)}</div>
           {activeCoupon&&<p>Cupón disponible · {activeCoupon.code}</p>}
           {product.preventa_enabled&&!preview&&<label><input type="checkbox" checked={buyMode==='preventa'} onChange={e=>setBuyMode(e.target.checked?'preventa':'normal')}/> Reservar con el {preventaPercent}%</label>}
@@ -184,8 +186,8 @@ export default function ProductPageClient({product,preview}:{product:Product;pre
               {qty}
               <button aria-label="Sumar unidad" disabled={qty>=25||(effectiveStock!==-1&&qty>=effectiveStock)} onClick={()=>setQty(qty+1)}>+</button>
             </div>
-            <button className="j-add" onClick={preview?handleAddCart:handleBuyNow}>{preview?'Agregar a la bolsa':buyMode==='preventa'?'Reservar':'Comprar'}</button>
-            {!preview&&<button className="edition-cart" onClick={handleAddCart}>{added?'Agregado ✓':'Agregar a la bolsa'}</button>}
+            <button className="j-add" onClick={preview?handleAddCart:handleBuyNow}>{preview?'Agregar al carrito':buyMode==='preventa'?'Reservar':'Comprar'}</button>
+            {!preview&&<button className="edition-cart" onClick={handleAddCart}>{added?'Agregado ✓':'Agregar al carrito'}</button>}
           </div>:<p>{variantError?'No se pudo verificar el inventario.':!variantsLoaded?'Verificando disponibilidad…':preview&&selectedVariant?'Las variantes aún no están disponibles en la vista previa.':!inStock?'Agotado':'Precio por confirmar'}</p>}
           {(product.isbn||product.year)&&<small>{[product.year,product.isbn&&'ISBN '+product.isbn].filter(Boolean).join(' · ')}</small>}
         </div>
@@ -194,10 +196,10 @@ export default function ProductPageClient({product,preview}:{product:Product;pre
     </article>
   </main>;
   if(preview)return panels;
-  return <div className="jarvis">
+  return <><div className="jarvis">
     <header><a className="edition-home" href="/"><img width="165" src="/logo.webp" alt="La Tienda de Comics"/></a>
-      <div><a href="/mis-pedidos">Mis pedidos</a><button className="j-dark" onClick={()=>router.push('/checkout')}>Bolsa ({totalItems})</button></div>
+      <div><a href="/mis-pedidos">Mis pedidos</a><button className="j-dark" onClick={()=>router.push('/checkout')}>Carrito ({totalItems})</button></div>
     </header>
     {panels}
-  </div>
+  </div><StoreFooter/></>
 }

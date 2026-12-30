@@ -32,6 +32,7 @@ export interface Product {
   stock: number;
   status: ProductStatus;
   // Delivery
+  show_usd?: boolean;
   migration_choice?: 'keep'|'skip'|'pending'|null;
   discount_percent?: number;
   price_old_cop?: number;

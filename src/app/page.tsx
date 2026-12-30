@@ -28,7 +28,7 @@ const homeJsonLd = {
 
 export default async function HomePage() {
   await ensureInit();
-  const {rows}=await query(`SELECT p.id,p.slug,p.title,p.supplier,p.affiliate_url,p.category,p.description,p.price_cop,p.price_usd::float8,p.price_old_cop,
+  const {rows}=await query(`SELECT p.show_usd,p.id,p.slug,p.title,p.supplier,p.affiliate_url,p.category,p.description,p.price_cop,p.price_usd::float8,p.price_old_cop,
     p.discount_percent,p.preventa_enabled,p.preventa_launch_date,p.delivery_type,
     (SELECT url FROM product_images WHERE product_id=p.id ORDER BY is_primary DESC,sort_order LIMIT 1) AS image
     FROM products p WHERE p.status='published' AND p.slug<>'' AND p.category IN ('comics','manga','novela_grafica','libros','book','books')

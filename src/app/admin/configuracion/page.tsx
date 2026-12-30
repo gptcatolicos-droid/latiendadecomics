@@ -18,7 +18,7 @@ export default function ConfiguracionPage() {
 
   async function recalcPrices() {
     const rate = Number(settings.usd_to_cop);
-    if (!(rate>0) || !confirm(`¿Aplicar la tasa de ${rate} COP/USD a los productos con precio automático? Los precios fijos se conservan.`)) return;
+    if (!(rate>0) || !confirm(`¿Aplicar la tasa de ${rate} COP/USD a los equivalentes en dólares? Los precios en COP se conservan.`)) return;
     setRecalcLoading(true);
     try {
       const res = await fetch('/api/exchange-rate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({manual:true,usd_to_cop:rate})});
@@ -118,10 +118,10 @@ export default function ConfiguracionPage() {
         </div>
         <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
           <button onClick={updateRates} style={{ padding: '8px 18px', background: '#f5f5f5', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 600, color: '#555', cursor: 'pointer', fontFamily: 'inherit' }}>
-            Actualizar precios automáticos con la TRM vigente
+            Actualizar TRM y equivalentes en USD
           </button>
           <button onClick={recalcPrices} disabled={recalcLoading} style={{ padding: '8px 18px', background: recalcLoading ? '#ccc' : '#0D0D0D', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 600, color: 'white', cursor: recalcLoading ? 'not-allowed' : 'pointer', fontFamily: 'inherit' }}>
-            {recalcLoading ? 'Recalculando...' : '↻ Aplicar margen a todos los productos'}
+            {recalcLoading ? 'Recalculando...' : '↻ Actualizar equivalentes en USD'}
           </button>
         </div>
       </div>

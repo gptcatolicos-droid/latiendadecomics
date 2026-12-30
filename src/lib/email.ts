@@ -63,7 +63,7 @@ export async function sendOrderConfirmation(order: Order) {
             <div style="border-top:1px solid #E8E8E8;margin-top:8px">
               <div style="${styles.row}"><span>Envío</span><span>$${order.shipping_usd.toFixed(2)}</span></div>
               ${order.discount_usd > 0 ? `<div style="${styles.row}"><span>Descuento</span><span>-$${order.discount_usd.toFixed(2)}</span></div>` : ''}
-              <div style="${styles.total}"><span>Total</span><span style="color:#CC0000">$${order.total_usd.toFixed(2)} USD</span></div>
+              <div style="${styles.total}"><span>Total</span><span style="color:#CC0000">$${Number(order.total_cop).toLocaleString('es-CO')} COP</span></div>
             </div>
           </div>
 

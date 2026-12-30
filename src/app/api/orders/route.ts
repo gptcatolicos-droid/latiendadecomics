@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
         },
       }, { status: 201 });
     } catch (error) {
-      console.error('Mercado Pago preference error:', error);
+      console.error('Mercado Pago no pudo iniciar el cobro');
       await releaseReservedOrder(created.orderId, 'failed');
       return NextResponse.json(
         { success: false, error: 'No fue posible iniciar el pago. Intenta de nuevo.' },

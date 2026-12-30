@@ -16,7 +16,6 @@ export default function AdminProductsPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkAction, setBulkAction] = useState('');
   const [bulkVal, setBulkVal] = useState('');
-  const [priceMode, setPriceMode] = useState<'cop'|'usd'>('cop');
   const [editRow, setEditRow] = useState<string|null>(null);
   const [editData, setEditData] = useState({ price_cop: '', price_old_cop: '', stock: '' });
   const [saving, setSaving] = useState<string|null>(null);
@@ -73,8 +72,8 @@ export default function AdminProductsPage() {
   function startEdit(p: any) {
     setEditRow(p.id);
     setEditData({
-      price_cop: String(p.price_cop || Math.round(parseFloat(p.price_usd) * USD_COP)),
-      price_old_cop: p.price_old_usd ? String(Math.round(parseFloat(p.price_old_usd) * USD_COP)) : '',
+      price_cop:String(p.discount_percent?p.price_old_cop:p.price_cop),
+      price_old_cop:p.price_old_cop?String(p.price_old_cop):'',
       stock: String(p.stock ?? 1),
     });
   }
@@ -82,14 +81,13 @@ export default function AdminProductsPage() {
   async function saveEdit(id: string) {
     setSaving(id);
     const priceCOP = parseInt(editData.price_cop) || 0;
-    const priceUSD = Math.round(priceCOP / USD_COP * 100) / 100;
-    const oldCOP = editData.price_old_cop ? parseInt(editData.price_old_cop) : null;
-    const oldUSD = oldCOP ? Math.round(oldCOP / USD_COP * 100) / 100 : null;
-    await fetch('/api/products/' + id, {
+    const oldCOP=Number(editData.price_old_cop)||null;
+    const pct=products.find(p=>p.id===id)?.discount_percent||0;
+    const response=await fetch('/api/products/' + id, {
       method: 'PUT', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ price_usd: priceUSD, price_cop: priceCOP, price_old_usd: oldUSD, fixed_cop:true, stock: Number(editData.stock) }),
+      body: JSON.stringify({price_cop:priceCOP,price_old_cop:oldCOP,discount_percent:pct,stock:Number(editData.stock)}),
     });
-    setSaving(null); setEditRow(null); load();
+    setSaving(null);if(!response.ok){alert('Revisa el precio en pesos.');return}setEditRow(null);load();
   }
 
   async function applyBulk() {
@@ -109,10 +107,10 @@ export default function AdminProductsPage() {
     }
     if (bulkAction === 'price' && bulkVal) {
       const num = parseInt(bulkVal);
-      const priceUSD = priceMode === 'cop' ? Math.round(num / USD_COP * 100) / 100 : parseFloat(bulkVal);
-      const priceCOP = priceMode === 'cop' ? num : Math.round(parseFloat(bulkVal) * USD_COP);
+      if(!Number.isSafeInteger(num)||num<=0){alert('Ingresa un precio en pesos.');return}
       for (const id of Array.from(selected)) {
-        await fetch('/api/products/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ price_usd: priceUSD, price_cop: priceCOP, fixed_cop: priceMode==="cop" }) });
+        const r=await fetch('/api/products/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({price_cop:num,discount_percent:products.find(p=>p.id===id)?.discount_percent||0})});
+        if(!r.ok){alert('No se pudo actualizar una ficha.');load();return}
       }
       setSelected(new Set()); setBulkVal(''); load(); return;
     }
@@ -129,8 +127,7 @@ export default function AdminProductsPage() {
   }
 
   const fmt = (p: any) => {
-    const cop = p.price_cop || Math.round(parseFloat(p.price_usd) * USD_COP);
-    return priceMode === 'cop' ? '$' + Number(cop).toLocaleString('es-CO') + ' COP' : '$' + parseFloat(p.price_usd).toFixed(2) + ' USD';
+    return '$'+Number(p.price_cop).toLocaleString('es-CO')+' COP';
   };
 
   const inpStyle: React.CSSProperties = { padding: '7px 10px', border: '1.5px solid #CC0000', borderRadius: 7, fontSize: 13, fontFamily: 'inherit', outline: 'none', width: '100%', boxSizing: 'border-box' };
@@ -144,10 +141,6 @@ export default function AdminProductsPage() {
           <p style={{ fontSize: 13, color: '#888' }}>{total} productos en total</p>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <div style={{ display: 'flex', borderRadius: 8, overflow: 'hidden', border: '1px solid #e0e0e0' }}>
-            <button onClick={() => setPriceMode('cop')} style={{ padding: '7px 14px', background: priceMode === 'cop' ? '#0D0D0D' : '#f5f5f5', color: priceMode === 'cop' ? 'white' : '#555', border: 'none', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>COP</button>
-            <button onClick={() => setPriceMode('usd')} style={{ padding: '7px 14px', background: priceMode === 'usd' ? '#0D0D0D' : '#f5f5f5', color: priceMode === 'usd' ? 'white' : '#555', border: 'none', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>USD</button>
-          </div>
           <Link href="/admin/productos/nuevo" style={{ padding: '9px 18px', background: '#0D0D0D', borderRadius: 10, color: 'white', fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>+ Nuevo</Link>
           <Link href="/admin/importar" style={{ padding: '9px 18px', background: '#CC0000', borderRadius: 10, color: 'white', fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>+ Importar</Link>
         </div>
@@ -203,7 +196,7 @@ export default function AdminProductsPage() {
             <option value="draft">Borrador</option>
           </select>
           {bulkAction === 'price' && (
-            <input type="number" value={bulkVal} onChange={e => setBulkVal(e.target.value)} placeholder={priceMode === 'cop' ? 'Precio COP' : 'Precio USD'}
+            <input type="number" value={bulkVal} onChange={e => setBulkVal(e.target.value)} placeholder="Precio base COP"
               style={{ padding: '6px 10px', border: '1px solid #e0e0e0', borderRadius: 7, fontSize: 12, fontFamily: 'inherit', outline: 'none', width: 130 }} />
           )}
           <button onClick={applyBulk} style={{ padding: '6px 16px', background: bulkAction === 'delete' ? '#dc2626' : '#CC0000', border: 'none', borderRadius: 7, color: 'white', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Aplicar</button>
@@ -216,7 +209,7 @@ export default function AdminProductsPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderBottom: '1px solid #f0f0f0', background: '#fafafa' }}>
           <input type="checkbox" checked={selected.size === products.length && products.length > 0} onChange={toggleAll} style={{ cursor: 'pointer', width: 16, height: 16 }} />
           <span style={{ fontSize: 11, fontWeight: 700, color: '#888', textTransform: 'uppercase', letterSpacing: '.06em', flex: 1 }}>Producto</span>
-          <span style={{ fontSize: 11, fontWeight: 700, color: '#888', textTransform: 'uppercase', letterSpacing: '.06em', width: 140, textAlign: 'right' }}>Precio ({priceMode.toUpperCase()})</span>
+          <span style={{ fontSize: 11, fontWeight: 700, color: '#888', textTransform: 'uppercase', letterSpacing: '.06em', width: 140, textAlign: 'right' }}>Precio (COP)</span>
           <span style={{ fontSize: 11, fontWeight: 700, color: '#888', textTransform: 'uppercase', letterSpacing: '.06em', width: 50, textAlign: 'center' }}>Uds.</span>
           <span style={{ fontSize: 11, fontWeight: 700, color: '#888', textTransform: 'uppercase', letterSpacing: '.06em', width: 180, textAlign: 'right' }}>Acciones</span>
         </div>
@@ -248,9 +241,9 @@ export default function AdminProductsPage() {
               <div onClick={() => editRow === p.id ? null : startEdit(p)}
                 style={{ width: 140, textAlign: 'right', flexShrink: 0, cursor: 'pointer', borderRadius: 7, padding: '4px 8px', background: editRow === p.id ? '#fff7ed' : 'transparent', transition: 'background .15s' }}
                 title="Click para editar precio">
-                {p.price_old_usd && (
+                {Number(p.price_old_cop)>0 && (
                   <div style={{ fontSize: 10, color: '#aaa', textDecoration: 'line-through' }}>
-                    {priceMode === 'cop' ? '$' + Math.round(parseFloat(p.price_old_usd) * USD_COP).toLocaleString('es-CO') : '$' + parseFloat(p.price_old_usd).toFixed(2)}
+                    ${Number(p.price_old_cop).toLocaleString('es-CO')} COP
                   </div>
                 )}
                 <div style={{ fontSize: 13, fontWeight: 600, color: editRow === p.id ? '#c2410c' : '#111' }}>{fmt(p)} <span style={{ fontSize: 10, color: '#ccc' }}>✏</span></div>

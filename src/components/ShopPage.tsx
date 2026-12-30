@@ -8,7 +8,7 @@ import StoreSections from '@/components/storefront/StoreSections';
 interface Product {
   id: string; title: string; slug?: string;
   price_usd: number; price_cop: number;
-  price_old_usd?: number; price_old_cop?: number;
+  show_usd?:boolean;price_old_usd?: number; price_old_cop?: number;
   image: string; images?: any[];
   supplier: string; supplier_url: string;
   affiliate_url?: string;
@@ -79,7 +79,7 @@ export default function ShopPage({recent=[]}:{recent?:Product[]}) {
       id: p.id, title: p.title, slug: p.slug,
       price_usd: parseFloat(p.price_usd), price_cop: cop,
       price_old_usd: p.price_old_usd ? parseFloat(p.price_old_usd) : undefined,
-      price_old_cop: p.price_old_cop || oldCop,preventa_enabled:p.preventa_enabled,preventa_launch_date:p.preventa_launch_date,discount_percent:p.discount_percent,
+      show_usd:p.show_usd,price_old_cop: p.price_old_cop || oldCop,preventa_enabled:p.preventa_enabled,preventa_launch_date:p.preventa_launch_date,discount_percent:p.discount_percent,
       image: p.images?.[0]?.url || '', images: p.images || [],
       supplier: p.supplier,
       supplier_url: p.supplier_url || '',
@@ -407,7 +407,7 @@ function ProductCard({ p, isSelected, onClick }: { p: Product; isSelected: boole
           <div style={{ fontSize: 11, color: '#aaa', textDecoration: 'line-through', marginBottom: 1 }}>{copFmt(oldCop)} COP</div>
         )}
         <div style={{ fontSize: 15, fontWeight: 700, color: '#CC0000', marginBottom: 1 }}>{copFmt(cop)} COP</div>
-        <div style={{ fontSize: 10, color: '#999' }}>${p.price_usd?.toFixed(2)} USD</div>
+        <div style={{ fontSize: 10, color: '#999' }}>{p.show_usd!==false?'≈ US$ '+Number(p.price_usd).toFixed(2):''}</div>
       </div>
     </div>
   );
@@ -488,8 +488,8 @@ function ProductDetail({ product: p, onClose, whatsapp }: { product: Product; on
           </div>
         )}
         <div style={{ fontSize: 28, fontWeight: 800, color: '#CC0000', letterSpacing: '-.02em', lineHeight: 1 }}>{copFmt(cop)} COP</div>
-        <div style={{ fontSize: 13, color: '#888', marginTop: 4 }}>${p.price_usd?.toFixed(2)} USD</div>
-        <div style={{ fontSize: 11, color: '#15803d', marginTop: 6, fontWeight: 600 }}>🚚 Envío Colombia: $9.900 COP · Internacional: $30 USD</div>
+        <div style={{ fontSize: 13, color: '#888', marginTop: 4 }}>{p.show_usd!==false?'≈ US$ '+Number(p.price_usd).toFixed(2):''}</div>
+        <div style={{ fontSize: 11, color: '#15803d', marginTop: 6, fontWeight: 600 }}>El envío se calcula al finalizar la compra.</div>
       </div>
 
       {/* Delivery - hide supplier name */}

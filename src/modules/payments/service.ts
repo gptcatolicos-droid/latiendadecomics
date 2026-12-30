@@ -4,7 +4,7 @@ import { withTransaction } from '@/lib/db';
 import type { PaymentProviderStatus } from './provider';
 
 export interface VerifiedPayment {
-  provider?: 'bold'|'paypal'|'mercadopago';
+  provider?: 'mercadopago';
   id: string | number;
   status?: string | null;
   external_reference?: string | null;
@@ -18,7 +18,7 @@ export function paymentMatchesOrder(payment: VerifiedPayment, order: { id: strin
   const amount = Number(payment.transaction_amount);
   const provider = payment.provider || 'mercadopago';
   if ((order.checkout_provider || 'mercadopago') !== provider) return false;
-  const currency = order.checkout_provider && provider !== 'paypal' ? 'COP' : 'USD';
+  const currency = order.checkout_provider ? 'COP' : 'USD';
   const expected = Number(currency === 'COP' ? order.total_cop : order.total_usd);
   return payment.external_reference === order.id
     && payment.currency_id === currency

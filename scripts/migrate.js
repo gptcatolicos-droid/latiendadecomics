@@ -38,6 +38,16 @@ async function main() {
       await client.query('BEGIN');
       try {
         await client.query(sql);
+        if(name==='013_cop_catalog.sql'){
+          const {rows:[counts]}=await client.query(`SELECT count(*) AS total,
+            count(*) FILTER(WHERE b.price_cop>0 AND b.price_cop=p.price_cop) AS preserved,
+            count(*) FILTER(WHERE coalesce(b.price_cop,0)<=0 AND p.price_cop>0) AS converted,
+            count(*) FILTER(WHERE coalesce(p.price_cop,0)<=0) AS missing,
+            count(*) FILTER(WHERE p.fixed_cop AND p.price_cop>0) AS fixed,
+            (SELECT usd_to_cop FROM exchange_rates ORDER BY id DESC LIMIT 1) AS rate
+            FROM products p JOIN catalog_prices_before_cop b USING(id)`);
+          console.log('Catalog-COP',JSON.stringify(counts));
+        }
         await client.query('INSERT INTO schema_migrations (name) VALUES ($1)', [name]);
         await client.query('COMMIT');
         process.stdout.write(`Applied ${name}\n`);

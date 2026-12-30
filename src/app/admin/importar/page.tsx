@@ -65,7 +65,7 @@ export default function BulkImportPage() {
               title: data.data.title,
               description: data.data.description || data.data.title,
               ...suggestion, universe, publisher:data.data.publisher, author:data.data.author, supplier_sku:data.data.supplier_sku,
-              price_usd: missingPrice ? 0 : data.data.price_selling_usd,
+              fixed_cop:true,
               price_usd_original: data.data.cost_usd,
               margin_percent: data.data.margin_percent,
               price_cop: missingPrice ? 0 : data.data.price_cop,
@@ -179,10 +179,10 @@ export default function BulkImportPage() {
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontSize: 13, fontWeight: 600, color: '#111', marginBottom: 2 }}>{r.status === 'error' ? r.error : r.title}</div>
                   <div style={{ fontSize: 11, color: '#999', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {(r.status === 'ok' && r.price) ? `$${r.price?.toFixed(2)} USD · ` : ''}{r.url}
+                    {r.url}
                   </div>
                   {r.status === 'warn' && <div style={{ fontSize: 11, color: '#b45309', fontWeight: 600, marginTop: 3 }}>Borrador. Verifica precio, TRM, disponibilidad y portada. {r.productId ? <a href={`/admin/productos/${r.productId}`} style={{ color: '#CC0000' }}>Revisar →</a> : 'Edítalo para agregar precio.'}</div>}
-                  {r.status === 'ok' && r.priceCop && <div style={{ fontSize: 11, color: '#15803d', fontWeight: 600 }}>${r.priceCop.toLocaleString('es-CO')} COP</div>}
+                  {!!r.priceCop && <div style={{ fontSize: 11, color: '#15803d', fontWeight: 600 }}>${r.priceCop.toLocaleString('es-CO')} COP</div>}
                 </div>
               </div>
             ))}

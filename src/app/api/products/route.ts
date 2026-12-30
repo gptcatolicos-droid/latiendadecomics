@@ -1,4 +1,4 @@
-import {prepareOffer} from '@/lib/merchandising';
+import {preparePesoPrice} from '@/lib/pesoPrice';
 import {detectUniverse,isUniverse,supplierFromUrl,merchandise} from '@/lib/universes';
 import { NextRequest, NextResponse } from 'next/server';
 import { withTransaction, query, ensureInit, usdToCop, getExchangeRate } from '@/lib/db';
@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
   await ensureInit();
 
   const body = await req.json();
-  const invalid = prepareOffer(body);
+  const invalid = await preparePesoPrice(body,true);
   if (invalid) return NextResponse.json({error:invalid},{status:422});
   const universe=body.universe==='Revisar'?null:body.universe||detectUniverse([body.title,body.publisher,body.franchise].join(' '));
   if (body.status==='published'&&!isUniverse(universe))return NextResponse.json({error:'Selecciona DC o Marvel antes de publicar.'},{status:422});
@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
   const id = uuid();
   const slug = await generateUniqueSlug(body.slug || body.title);
   // Use price_cop from body if provided (already calculated with margin+MP fee), else auto-convert
-  const priceCop = body.price_cop ? parseInt(body.price_cop) : await usdToCop(body.price_usd);
+  const priceCop = body.price_cop;
 
   // Ensure new columns exist (safe to run on every POST)
   await query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS affiliate_url TEXT`).catch(() => {});
@@ -109,8 +109,8 @@ export async function POST(req: NextRequest) {
       delivery_type, margin_percent,
       installments_enabled, installments_options, show_coupon_banner,
       tags, meta_title, meta_description, seo_keywords,
-      publisher, author, year, isbn, characters, franchise, fixed_cop, universe, discount_percent, price_old_cop)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39)
+      publisher, author, year, isbn, characters, franchise, fixed_cop, universe, discount_percent, price_old_cop, show_usd)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40)
   `, [
     id, slug, body.title, body.title_en || null, body.description || '', body.description_en || null,
     body.price_usd, body.price_usd_original || null, priceCop, body.price_old_usd || null,
@@ -124,7 +124,7 @@ export async function POST(req: NextRequest) {
     body.meta_title || null, body.meta_description || null,
     JSON.stringify(body.seo_keywords || []),
     body.publisher || null, body.author || null, body.year || null, body.isbn || null,
-    JSON.stringify(body.characters || []), body.franchise || null, body.fixed_cop===true,isUniverse(universe)?universe:null,body.discount_percent||0,body.discount_percent?body.price_old_cop:null,
+    JSON.stringify(body.characters || []), body.franchise || null, body.fixed_cop===true,isUniverse(universe)?universe:null,body.discount_percent||0,body.price_old_cop||null,body.show_usd!==false,
   ]);
 
   if (body.images?.length) {

@@ -1,4 +1,5 @@
 "use client";
+import StoreFooter from '@/components/StoreFooter';
 import { useState, useRef, useEffect } from "react";
 import ProductPageClient from './product/ProductPageClient';
 import type { Product } from '@/types';
@@ -28,7 +29,7 @@ function Cover({ src, title }: { src?: string; title: string }) {
 }
 export default function ShopPage({ initial }: { initial: Book[] }) {
   const [g, setG] = useState(0);
-  const [usd, setUsd] = useState(false);
+  const usd=false;
   const [bag, setBag] = useState(false);
   const [detail,setDetail]=useState<Product|null>(null);
   const [opening,setOpening]=useState('');
@@ -120,22 +121,14 @@ export default function ShopPage({ initial }: { initial: Book[] }) {
     }
   }
   return (
-    <div className="jarvis">
+    <><div className="jarvis">
       <header>
         <img width="165" src="/logo.webp" alt="La Tienda de Comics" />
         <div>
           <Link href="/mis-pedidos">Mis pedidos</Link>
           <Link href="/admin">Admin</Link>
-          <select
-            aria-label="Moneda"
-            value={usd ? "USD" : "COP"}
-            onChange={(e) => setUsd(e.target.value === "USD")}
-          >
-            <option>COP</option>
-            <option>USD</option>
-          </select>
           <button className="j-dark" onClick={() => setBag(!bag)}>
-            Bolsa ({totalItems})
+            Carrito ({totalItems})
           </button>
         </div>
       </header>
@@ -206,7 +199,7 @@ export default function ShopPage({ initial }: { initial: Book[] }) {
           <div className="j-row">
             <h2>
               {bag
-                ? "Tu bolsa"
+                ? "Tu carrito"
                 : messages.length
                   ? "Tu selección"
                   : "En el catálogo"}
@@ -254,7 +247,7 @@ export default function ShopPage({ initial }: { initial: Book[] }) {
                       </h3>
                       <ProductLabels item={b}/><small>{delivery(b)}</small>
                       <div className="j-row">
-                        <strong>{price(b)}</strong>
+                        <strong>{price(b)} COP{b.show_usd!==false&&<small style={{display:'block',color:'#666',fontWeight:400}}>≈ US$ {Number(b.price_usd).toFixed(2)}</small>}</strong>
                         <button
                           className="j-add"
                           onClick={() => {
@@ -262,13 +255,13 @@ export default function ShopPage({ initial }: { initial: Book[] }) {
                             setBag(true);
                           }}
                         >
-                          + Agregar
+                          Agregar al carrito
                         </button>
                       </div>
                     </div>
                   </section>
                 ))}
-            {bag && !items.length && <p>Tu bolsa está vacía.</p>}
+            {bag && !items.length && <p>Tu carrito está vacío.</p>}
             {!bag && !books.length && (
               <p>
                 {messages.length
@@ -299,6 +292,6 @@ export default function ShopPage({ initial }: { initial: Book[] }) {
           )}
         </article>
       </main>
-    </div>
+    </div><StoreFooter/></>
   );
 }

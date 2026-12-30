@@ -1,4 +1,4 @@
-import {prepareOffer} from '@/lib/merchandising';
+import {preparePesoPrice} from '@/lib/pesoPrice';
 import {isUniverse,supplierFromUrl,merchandise} from '@/lib/universes';
 import { NextRequest, NextResponse } from 'next/server';
 import { withTransaction, query, ensureInit, usdToCop } from '@/lib/db';
@@ -24,7 +24,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   if (auth) return auth;
   await ensureInit();
   const body = await req.json();
-  const invalid = prepareOffer(body);
+  const invalid = await preparePesoPrice(body,false);
   if (invalid) return NextResponse.json({error:invalid},{status:422});
 
   // Ensure new columns exist (idempotent migrations)
@@ -70,13 +70,14 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   if(body.supplier_url && body.supplier!=='manual' && supplierFromUrl(body.supplier_url)!==body.supplier)return NextResponse.json({error:'Revisa el proveedor y la URL.'},{status:422});
   if (body.title !== undefined) addCoalesce('title', body.title);
   if (body.description !== undefined) addCoalesce('description', body.description);
-  if (typeof body.fixed_cop==='boolean') add('fixed_cop',body.fixed_cop);
+  if (typeof body.show_usd==='boolean') add('show_usd',body.show_usd);
+  if(body.price_cop!=null)add('fixed_cop',true);
   if (priceUSD !== null) addCoalesce('price_usd', priceUSD);
   if (priceCop !== null) addCoalesce('price_cop', priceCop);
   if (body.price_usd_original !== undefined) add('price_usd_original', parseFloat(body.price_usd_original) || null);
   if (body.discount_percent !== undefined) {
     add('discount_percent',body.discount_percent);
-    add('price_old_cop',body.discount_percent?body.price_old_cop:null);
+    add('price_old_cop',body.price_old_cop||null);
   }
   if (body.price_old_usd !== undefined) add('price_old_usd', priceOldUSD);
   if (body.category !== undefined) addCoalesce('category', body.category);
