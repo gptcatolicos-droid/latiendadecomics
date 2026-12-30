@@ -1,10 +1,18 @@
 """Check public store pages from CI, without credentials or checkout operations."""
-import json, re, ssl, urllib.request, urllib.error, urllib.parse, xml.etree.ElementTree as ET
+import json, re, socket, subprocess, urllib.request, urllib.error, urllib.parse, xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from urllib.robotparser import RobotFileParser
 
 root = 'https://www.latiendadecomics.com'
 errors = []
+def report(*args):
+    message=' '.join(map(str,args)).replace('%','%25').replace('\r','%0D').replace('\n','%0A')
+    print('::notice::'+message)
+for hostname in ['latiendadecomics.com','www.latiendadecomics.com','latiendadecomics.onrender.com']:
+    try:
+        report(hostname, socket.gethostbyname_ex(hostname))
+    except OSError as exc:
+        report(hostname,str(exc))
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args):
         return None
@@ -20,12 +28,12 @@ def get(path, apex=False):
     except urllib.error.HTTPError as exc:
         r = exc
     except Exception as exc:
-        print(host + path, str(exc)[:140])
+        report(host + path, str(exc)[:140])
         errors.append(path)
         return ''
-    print(host + path, r.status, r.headers.get('Content-Type'))
+    report(host + path, r.status, r.headers.get('Content-Type'))
     if apex:
-        print('Redirect',r.headers.get('Location','')[:120])
+        report('Redirect',r.headers.get('Location','')[:120])
         check(r.status in [301,308] and r.headers.get('Location','').rstrip('/') == (root+path).rstrip('/'), 'Redirección '+path)
         return ''
     check(r.status==200 and 'noindex' not in r.headers.get('X-Robots-Tag',''), path)
@@ -43,7 +51,7 @@ def page(path):
     p=Page()
     p.canonical=''
     p.feed(html)
-    print('Canonical',p.canonical[:150], 'product links', html.count('href="/producto/'))
+    report('Canonical',p.canonical[:150], 'product links', html.count('href="/producto/'))
     check(p.canonical.rstrip('/')==(root+path).rstrip('/'), 'Canonical '+path)
     return html
 get('/',True)
@@ -53,17 +61,17 @@ html=page('/catalogo')
 robots=get('/robots.txt')
 parser=RobotFileParser()
 parser.parse(robots.splitlines())
-print('Robots',parser.site_maps())
+report('Robots',parser.site_maps())
 check(root+'/sitemap.xml' in (parser.site_maps() or []),'robots sitemap')
 xml=get('/sitemap.xml')
 urls=set()
 if xml.startswith('<'):
     urls={loc.text for loc in ET.fromstring(xml).findall('.//{*}loc')}
-print('URLs',len(urls),'productos',sum('/producto/' in s for s in urls))
+report('URLs',len(urls),'productos',sum('/producto/' in s for s in urls))
 check(root+'/catalogo' in urls,'sitemap catálogo')
 data=json.loads(get('/api/products?status=published&limit=200') or '{}').get('data',{})
 items=data.get('items',[])
-print('Publicados',data.get('total'), 'recibidos',len(items),'con imagen',sum(bool(i.get('images')) for i in items))
+report('Publicados',data.get('total'), 'recibidos',len(items),'con imagen',sum(bool(i.get('images')) for i in items))
 check(len(items)>0,'catálogo vacío')
 for i in items[:3]:
     slug=i.get('slug','')
@@ -71,7 +79,14 @@ for i in items[:3]:
         continue
     path='/producto/'+slug
     doc=page(path)
-    print('Product schema', 'application/ld+json' in doc and 'Product' in doc,'in sitemap',root+path in urls)
+    report('Product schema', 'application/ld+json' in doc and 'Product' in doc,'in sitemap',root+path in urls)
     check(parser.can_fetch('Googlebot',root+path) and root+path in urls and 'application/ld+json' in doc,'SEO '+path)
-print('Revisar', errors)
+if items:
+    import tempfile
+    with tempfile.TemporaryDirectory() as profile:
+        browser=subprocess.run(['google-chrome','--headless','--disable-gpu','--user-data-dir='+profile,'--virtual-time-budget=18000','--dump-dom',root+'/catalogo'],capture_output=True,timeout=65)
+        links=browser.stdout.count(b'href="/producto/')
+        report('Enlaces en Chrome',links, 'estado',browser.returncode)
+        check(links>0,'Chrome')
+report('Revisar', errors)
 raise SystemExit(bool(errors))
