@@ -53,7 +53,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     `Compra ${rawTitle} de ${publisher} en La Tienda de Comics. ${priceCop ? `Precio: ${priceCop}. ` : ''}Envío a toda Colombia y LATAM. ${category === 'figuras' ? 'Figura coleccionable original.' : category === 'manga' ? 'Manga original en español.' : 'Cómic original.'}`;
 
   const image = product.images?.[0]?.url;
-  const productUrl = `${BASE}/producto/${params.slug}`;
+  const productUrl = `${BASE}/producto/${product.slug}`;
 
   const keywords = [
     rawTitle.toLowerCase(),
@@ -68,7 +68,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   ];
 
   return {
-    title: seoTitle,
+    title: { absolute: seoTitle },
     description: seoDescription,
     keywords,
     alternates: { canonical: productUrl },
@@ -93,11 +93,11 @@ export default async function ProductPage({ params }: PageProps) {
   const product = await getProduct(params.slug);
   if (!product) notFound();
 
-  const productUrl = `${BASE}/producto/${params.slug}`;
+  const productUrl = `${BASE}/producto/${product.slug}`;
   const imageUrl = product.images?.[0]?.url;
   const priceCop = product.price_cop || 0;
   const publisher = product.publisher || 'La Tienda de Comics';
-  const isInStock = (product.stock || 0) > 0 || product.affiliate_url;
+  const isInStock = product.stock === -1 || Number(product.stock) > 0;
 
   // Related products for cross-sell
   const related = await getRelated(product.category, params.slug);
@@ -119,26 +119,9 @@ export default async function ProductPage({ params }: PageProps) {
       url: productUrl,
       priceCurrency: 'COP',
       price: Math.round(priceCop),
-      priceValidUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       availability: isInStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       itemCondition: 'https://schema.org/NewCondition',
       seller: { '@type': 'Organization', name: 'La Tienda de Comics', url: BASE },
-      shippingDetails: {
-        '@type': 'OfferShippingDetails',
-        shippingRate: { '@type': 'MonetaryAmount', value: '15000', currency: 'COP' },
-        shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'CO' },
-        deliveryTime: {
-          '@type': 'ShippingDeliveryTime',
-          handlingTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 3, unitCode: 'DAY' },
-          transitTime: { '@type': 'QuantitativeValue', minValue: 3, maxValue: 8, unitCode: 'DAY' },
-        },
-      },
-      hasMerchantReturnPolicy: {
-        '@type': 'MerchantReturnPolicy',
-        applicableCountry: 'CO',
-        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
-        merchantReturnDays: 15,
-      },
     },
   };
 
@@ -151,34 +134,6 @@ export default async function ProductPage({ params }: PageProps) {
       { '@type': 'ListItem', position: 2, name: 'Catálogo', item: `${BASE}/catalogo` },
       ...(product.category ? [{ '@type': 'ListItem', position: 3, name: product.category, item: `${BASE}/catalogo?categoria=${product.category}` }] : []),
       { '@type': 'ListItem', position: product.category ? 4 : 3, name: product.title, item: productUrl },
-    ],
-  };
-
-  // ── JSON-LD: FAQPage (AI search optimization) ────────────────────────────
-  const faqJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: [
-      {
-        '@type': 'Question',
-        name: `¿Dónde comprar ${product.title} en Colombia?`,
-        acceptedAnswer: { '@type': 'Answer', text: `Puedes comprar ${product.title} en La Tienda de Comics (latiendadecomics.com). Precio: $${Math.round(priceCop).toLocaleString('es-CO')} COP. Envíos a toda Colombia y LATAM.` },
-      },
-      {
-        '@type': 'Question',
-        name: `¿Cuánto cuesta ${product.title} en Colombia?`,
-        acceptedAnswer: { '@type': 'Answer', text: `${product.title} tiene un precio de $${Math.round(priceCop).toLocaleString('es-CO')} COP en La Tienda de Comics. Incluye envío a Bogotá, Medellín, Cali y todas las ciudades de Colombia.` },
-      },
-      {
-        '@type': 'Question',
-        name: `¿${product.title} está disponible en Colombia?`,
-        acceptedAnswer: { '@type': 'Answer', text: `${isInStock ? `Sí, ${product.title} está disponible en La Tienda de Comics con envío inmediato a toda Colombia.` : `Puedes solicitar ${product.title} en La Tienda de Comics. Contáctanos por WhatsApp.`}` },
-      },
-      ...(publisher !== 'La Tienda de Comics' ? [{
-        '@type': 'Question',
-        name: `¿Es ${product.title} de ${publisher} original?`,
-        acceptedAnswer: { '@type': 'Answer', text: `Sí, todos los productos de La Tienda de Comics son originales de ${publisher}. Garantizamos autenticidad en cada producto.` },
-      }] : []),
     ],
   };
 
@@ -197,10 +152,10 @@ export default async function ProductPage({ params }: PageProps) {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
-      {relatedJsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(relatedJsonLd) }} />}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd).replace(/</g, '\\u003c') }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c') }} />
+      {relatedJsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(relatedJsonLd).replace(/</g, '\\u003c') }} />}
+      <span hidden data-shop-event={JSON.stringify({event:'view_item',products:[{id:product.id,title:product.title,price_usd:product.price_usd}]})}/>
       <ProductPageClient product={product} />
     </>
   );

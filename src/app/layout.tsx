@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+import Medicion from '@/components/Medicion';
 import type { Metadata } from 'next';
 import { DM_Sans, Oswald } from 'next/font/google';
 import './globals.css';
@@ -37,7 +39,8 @@ export const metadata: Metadata = {
     description: 'La tienda líder de cómics Marvel, DC y Manga en Colombia.',
     images: [`${BASE_URL}/logo.webp`],
   },
-  alternates: { canonical: BASE_URL },
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION },
+  referrer: 'strict-origin',
 };
 
 const orgJsonLd = {
@@ -56,11 +59,6 @@ const websiteJsonLd = {
   '@type': 'WebSite',
   name: 'La Tienda de Comics',
   url: BASE_URL,
-  potentialAction: {
-    '@type': 'SearchAction',
-    target: { '@type': 'EntryPoint', urlTemplate: `${BASE_URL}/catalogo?q={search_term_string}` },
-    'query-input': 'required name=search_term_string',
-  },
 };
 
 import SiteTheme from '@/components/SiteTheme';
@@ -69,6 +67,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="es-CO">
       <head>
+        <meta name="ltc-ga4" content={process.env.NEXT_PUBLIC_GA_ID} />
         <meta name="theme-color" content="#CC0000" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }} />
@@ -77,6 +76,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className={`${dmSans.variable} ${oswald.variable}`}>
         <CartProvider>
           <SiteTheme />
+          <Suspense fallback={null}><Medicion /></Suspense>
           {children}
         </CartProvider>
       </body>

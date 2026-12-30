@@ -1,7 +1,7 @@
 import { MetadataRoute } from 'next';
 
 export default function robots(): MetadataRoute.Robots {
-  const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://latiendadecomics.onrender.com';
+  const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.latiendadecomics.com';
   return {
     rules: [
       {

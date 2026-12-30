@@ -38,7 +38,7 @@ export const CATEGORY_META: Record<string, { title: string; description: string;
 export function getCategoryMetadata(categoria: string): Metadata {
   const meta = CATEGORY_META[categoria] || CATEGORY_META[''];
   return {
-    title: meta.title,
+    title: { absolute: meta.title },
     description: meta.description,
     keywords: meta.keywords,
     alternates: { canonical: `${BASE}/catalogo${categoria ? `?categoria=${categoria}` : ''}` },

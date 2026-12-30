@@ -1,5 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async headers() {
+    return ['/admin/:path*','/checkout/:path*','/confirmacion/:path*','/api/:path*'].map(source=>({
+      source, headers:[{key:'X-Robots-Tag',value:'noindex, nofollow'}]
+    }));
+  },
   images: {
     // Allow any external domain — product images come from many CDNs
     remotePatterns: [

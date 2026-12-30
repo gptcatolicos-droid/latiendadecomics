@@ -1,4 +1,5 @@
 'use client';
+import { commerce } from '@/components/Medicion';
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 
 const CART_KEY = 'ltc_cart';
@@ -90,6 +91,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       product_url: product.product_url || product.supplier_url,
       is_preventa: isPreventa,
     };
+    commerce('add_to_cart', [{id:normalized.id,title:normalized.title,price_usd:normalized.price_usd,quantity:qty}]);
     setItems(prev => {
       const existing = prev.find(i => (i.line_id || i.id) === normalized.line_id && Boolean(i.is_preventa) === isPreventa);
       let updated: CartItem[];

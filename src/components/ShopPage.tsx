@@ -331,7 +331,7 @@ export default function ShopPage() {
       <footer style={{ background: '#0A0A0A', borderTop: '4px solid var(--site-header,#CC0000)', padding: isMobile ? '16px' : '18px 40px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <span style={{ fontFamily: 'monospace', fontSize: 10, color: '#555', letterSpacing: '.08em', textTransform: 'uppercase' }}>© 2026 La Tienda de Comics · Colombia</span>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-          {[['Términos','/terminos'],['Privacidad','/privacidad'],['Contacto',`https://wa.me/${whatsapp}`],['SellerPlus','https://www.sellerplus.co/'],['CatolicosGPT','https://www.catolicosgpt.com'],['MixingMusic AI','https://www.mixingmusic.ai'],['La Polla IA ⚽','https://www.lapollaia.com']].map(([label, href]) => (
+          {[['Catálogo','/catalogo'],['Cómics','/catalogo?categoria=comics'],['Manga','/catalogo?categoria=manga'],['Personajes','/personajes'],['Blog','/blog'],['Términos','/terminos'],['Privacidad','/privacidad'],['Contacto',`https://wa.me/${whatsapp}`],['SellerPlus','https://www.sellerplus.co/'],['CatolicosGPT','https://www.catolicosgpt.com'],['MixingMusic AI','https://www.mixingmusic.ai'],['La Polla IA ⚽','https://www.lapollaia.com']].map(([label, href]) => (
             <a key={label} href={href} target={href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" style={{ fontFamily: 'monospace', fontSize: 10, color: '#666', letterSpacing: '.06em', textTransform: 'uppercase', textDecoration: 'none' }}>{label}</a>
           ))}
         </div>

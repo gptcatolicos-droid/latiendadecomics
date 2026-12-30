@@ -23,7 +23,7 @@ async function getOrder(orderId: string, token?: string) {
     );
     if (!result.rows[0]) return null;
     const items = await query(
-      `SELECT product_title, quantity, price_usd, is_preventa, preventa_amount_paid
+      `SELECT product_id, product_title, quantity, price_usd, is_preventa, preventa_amount_paid
        FROM order_items WHERE order_id = $1 ORDER BY id`,
       [orderId]
     );
@@ -70,6 +70,11 @@ export default async function ConfirmacionPage({ params, searchParams }: {
   return (
     <main style={{ minHeight: '100vh', background: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px 20px' }}>
       <div style={{ maxWidth: 480, width: '100%', textAlign: 'center' }}>
+        {approved && <span hidden data-shop-event={JSON.stringify({
+          event:'purchase',
+          products:order.items.map((item:any)=>({id:item.product_id,title:item.product_title,quantity:item.quantity,price_usd:Number(item.is_preventa && item.preventa_amount_paid || item.price_usd)})),
+          extra:{transaction_id:order.id,shipping:Number(order.shipping_usd),value:Number((Number(order.total_usd)-Number(order.shipping_usd)).toFixed(2))}
+        })}/>}
         <div style={{ fontSize: 64, marginBottom: 16 }}>{icon}</div>
         <h1 style={{ fontFamily: 'Oswald, sans-serif', fontSize: 32, fontWeight: 700, letterSpacing: '.02em', marginBottom: 8 }}>{title}</h1>
         <p style={{ fontSize: 14, color: '#777', marginBottom: 28, lineHeight: 1.6 }}>{message}</p>
