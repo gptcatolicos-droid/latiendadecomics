@@ -1,3 +1,4 @@
+require('./openai-readiness.js');
 // Read-only check. Never emit tokens, account identifiers or provider responses.
 async function verify() {
   const token = process.env.MP_ACCESS_TOKEN
