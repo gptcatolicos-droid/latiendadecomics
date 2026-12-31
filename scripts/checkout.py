@@ -28,6 +28,9 @@ with sync_playwright() as pw:
  p.wait_for_selector('.pay')
  for name,v in [('email','test@example.com'),('name','Prueba Prueba'),('address-level2','Bogotá'),('street-address','Calle 123')]:
   p.locator('[autocomplete="'+name+'"]').fill(v)
+ method=p.locator(".purchase .method").inner_text()
+ assert "MixingMusic" not in method and "Mercado Pago" in method
+ print("::notice::Checkout",method)
  tel=p.locator('input[autocomplete=tel]')
  assert tel.is_visible() and tel.is_enabled() and tel.get_attribute('required') is not None
  for width in [320,390,1360]:
