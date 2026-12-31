@@ -13,6 +13,7 @@ with sync_playwright() as pw:
  data=r.json()
  model=r.headers.get('x-jarvis-model','')
  print('::notice::spidermna',r.status,model,data.get('term'),len(data.get('products',[])),data.get('text','')[:200],flush=True)
+ assert 'Parece que buscas algo de Spider-Man' in data['text']
  assert data['term']=='Spider-Man' and data['products']
  assert all(x['universe']=='Marvel' for x in data['products'])
  p.locator('.j-books h3 a').filter(has_text=re.compile('spider[ -]?man',re.I)).first.click()
@@ -26,10 +27,10 @@ with sync_playwright() as pw:
  editorial=r.headers.get('x-jarvis-model','')
  print('::notice::Ficha',r.status,editorial,r.json()['text'][:170],flush=True)
  assert model.startswith('gpt-5.4-mini') and editorial.startswith('gpt-5.4') and 'mini' not in editorial
- for q in ['spiderman','spidermna Noir #98765']:
+ for q in ['spiderman','batmna','supermna','spidermna Noir #98765']:
   r=p.request.post(root+'/api/tienda/chat',data={'messages':[{'role':'user','content':q}]},timeout=40000)
   result=r.json()
   print('::notice::',q,result['term'],len(result['products']),flush=True)
-  if q=='spiderman':assert result['products']
+  if q!='spidermna Noir #98765':assert result['products'] and 'Te muestro lo que tenemos' in result['text']
   else:assert not result['products'] and '98765' in result['term']
  b.close()
