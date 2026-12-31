@@ -202,7 +202,7 @@ export default function ProductPageClient({product,preview,onBack,related}:{prod
               <s>{money(Number(product.price_old_cop),Number(product.price_old_usd))}</s>}
             {priceCOP>0&&priceUSD>0&&Number.isFinite(priceCOP)&&Number.isFinite(priceUSD)?<>{money(priceCOP,priceUSD)} <small>{usd?'USD':'COP'}</small></>:'Precio por confirmar'}
           </div>
-          {product.show_usd!==false&&Number.isFinite(priceUSD)&&priceUSD>0&&<small style={{display:'block',marginBottom:10}}>≈ US$ {priceUSD.toFixed(2)}</small>}
+          {product.show_usd!==false&&Number.isFinite(priceUSD)&&priceUSD>0&&<small className="edition-usd">≈ US$ {priceUSD.toFixed(2)}</small>}
           <div className="edition-delivery">Entrega estimada en {delivery(product)}</div>
           {activeCoupon&&<p>Cupón disponible · {activeCoupon.code}</p>}
           {product.preventa_enabled&&!preview&&<label><input type="checkbox" checked={buyMode==='preventa'} onChange={e=>setBuyMode(e.target.checked?'preventa':'normal')}/> Reservar con el {preventaPercent}%</label>}

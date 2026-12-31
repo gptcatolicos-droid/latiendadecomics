@@ -8,13 +8,13 @@
 .jarvis .edition .j-feed {padding-bottom:24px}
 .jarvis .edition p {line-height:1.65}
 .jarvis .edition article {overflow:auto;padding-bottom:20px}
-.edition-grid {display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);align-items:center;gap:clamp(15px,2vw,36px);margin-block:auto;padding:15px 0}
-.edition-info:only-child {grid-column:1/-1}
+.edition-grid {display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:clamp(16px,2dvh,28px);margin:0;padding:0}
+
 .jarvis .edition h1 {font-size:clamp(22px,2.1vw,36px);letter-spacing:-.045em;line-height:1.12;margin:12px 0;overflow-wrap:anywhere}
 .jarvis .edition-gallery button {padding:0;border:0;border-radius:0;background:none}
 .jarvis .edition-zoom {width:100%;cursor:zoom-in}
-.edition-zoom img {width:100%;max-height:62dvh;object-fit:contain;display:block;filter:drop-shadow(0 10px 10px #0002)}
-.edition-thumbs {display:flex;gap:8px;margin:18px 0 0;justify-content:center}
+.edition-zoom img {width:100%;height:clamp(335px,calc(100dvh - 440px),690px);object-fit:contain;display:block;filter:drop-shadow(0 10px 10px #0002)}
+.edition-thumbs {display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;justify-content:center}
 .edition-thumbs button {max-width:18%}
 .edition-thumbs img {width:42px;max-width:100%;aspect-ratio:2/3;object-fit:cover;display:block}
 .edition-thumbs button[aria-pressed=true] {outline:2px solid var(--r);outline-offset:2px}
@@ -33,10 +33,29 @@
 .edition-actions .j-add {flex:1;min-width:max-content}
 .edition-actions .edition-cart {width:100%}
 .jarvis .edition article .product-media-showcase {display:block}
-@media(max-width:1000px) and (min-width:801px){
- .edition-grid {grid-template-columns:1fr;align-items:start;margin:0}
- .edition-zoom img {max-height:32dvh}
+@media(min-width:801px){
+ .jarvis .edition article {padding-top:18px}
+ .jarvis .edition-gallery .edition-zoom {display:block;position:relative}
+ .edition-gallery:has(.edition-thumbs) {display:grid;grid-template-columns:minmax(0,1fr) 58px;gap:18px}
+ .edition-thumbs {align-content:center;align-items:center;flex-direction:column;gap:10px;margin:0}
+ .jarvis .edition-thumbs button {width:48px;max-width:none}
+ .edition-thumbs img {width:100%;height:54px;object-fit:contain}
+ .edition-info {width:100%;max-width:640px;justify-self:center}
+ .jarvis .edition h1 {font-size:clamp(23px,2vw,32px);margin:7px 0 10px}
+ .jarvis .edition-info p {margin:5px 0}
+ .edition-price {display:inline-block;margin:0 12px 5px 0}
+ .edition-info .edition-usd {display:inline-block}
+ .edition-actions {margin:14px 0 10px}
+ .edition-actions .edition-cart {width:auto;flex:1;white-space:nowrap}
+ .jarvis .edition-actions button {min-height:44px}
 }
+@media(min-width:801px) and (max-height:805px){
+ .jarvis .edition article {padding-top:12px}
+ .jarvis .edition h1 {font-size:23px}
+ .edition-grid {gap:14px}
+ .edition-price {font-size:24px}
+}
+.edition-usd {display:block;margin-bottom:10px}
 .edition-expand {display:none}
 @media(max-width:800px){
  .jarvis header .edition-home {position:static;margin:0}
