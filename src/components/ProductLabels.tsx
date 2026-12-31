@@ -12,9 +12,16 @@ export function delivery(p: Conditions) {
     (p.preventa_enabled ? ' desde el lanzamiento' + (date ? ' (' + date + ')' : '') : '')
 }
 
-export function ProductLabels({item}:{item: Conditions}) {
-  if (!item.preventa_enabled && !item.discount_percent) return null
-  return <div style={{display:'flex',flexWrap:'wrap',gap:6,margin:'6px 0 10px'}}>
+export function ProductLabels({item, available = true}:{item: Conditions, available?: boolean}) {
+  const immediate = available && item.delivery_type === 'immediate' && !item.preventa_enabled
+  if (!immediate && !item.preventa_enabled && !item.discount_percent) return null
+  return <div style={{display:'flex',flexWrap:'wrap',gap:9,alignItems:'center',margin:'10px 0 12px'}}>
+    {immediate && <span className="shop-sticker shop-immediate">
+      <svg aria-hidden="true" width="13" height="16" viewBox="0 0 16 20" fill="#ffda36">
+        <path d="M7 1h8l-5 7h5L3 20l3-9H1z"/>
+      </svg>
+      Entrega inmediata
+    </span>}
     {item.preventa_enabled && <span className="shop-sticker">Preventa</span>}
     {!!item.discount_percent && <span className="shop-sticker" style={{background:'#c90010'}}>−{item.discount_percent}%</span>}
   </div>

@@ -193,7 +193,7 @@ export default function ProductPageClient({product,preview,onBack,related}:{prod
           <b>{product.publisher||product.universe||'La Tienda de Comics'}</b>
           <h1>{product.title} - La Tienda de Comics</h1>
           {author&&<p>{author}</p>}
-          <ProductLabels item={product}/>
+          <ProductLabels item={product} available={inStock}/>
           {variants.length>0&&<select aria-label="Variante" value={selectedVariantId} onChange={e=>{setSelectedVariantId(e.target.value);setQty(1)}}>
             {variants.map(v=><option value={v.id} key={v.id}>{v.title}</option>)}
           </select>}

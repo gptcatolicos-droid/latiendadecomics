@@ -312,7 +312,7 @@ export default function ShopPage({ initial,live=false }: { initial: Book[];live?
                       <h3>
                         <a {...edition(b.slug)}>{b.title}</a>
                       </h3>
-                      <ProductLabels item={b}/><small>{delivery(b)}</small>
+                      <ProductLabels item={b}/><small>{b.delivery_type==='immediate' && !b.preventa_enabled && 'Envío estimado en '}{delivery(b)}</small>
                       <div className="j-row">
                         <strong>{price(b)} COP{b.show_usd!==false&&<small style={{display:'block',color:'#666',fontWeight:400}}>≈ US$ {Number(b.price_usd).toFixed(2)}</small>}</strong>
                         <button
