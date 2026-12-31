@@ -1,3 +1,4 @@
+import {orderSeries,nextOrderNumberSql} from './number';
 import { createHash, randomBytes } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { v4 as uuid } from 'uuid';
@@ -187,21 +188,9 @@ export async function createReservedOrder(input: CreateOrderInput): Promise<Crea
     if(totalCop<=0||!Number.isSafeInteger(totalCop))throw new OrderInputError('Total inválido.');
     if(input.expected_cop!==undefined && input.expected_cop!==totalCop)throw new OrderInputError('El total cambió. Actualiza el carrito antes de pagar.',409);
 
-    const year = new Date().getUTCFullYear();
-    const sequence = await client.query(
-      `INSERT INTO order_number_sequences (year, next_value)
-       VALUES (
-         $1,
-         COALESCE((
-           SELECT MAX((SUBSTRING(order_number FROM '[0-9]+$'))::bigint) + 2
-           FROM orders WHERE order_number LIKE $2
-         ), 2)
-       )
-       ON CONFLICT (year) DO UPDATE SET next_value = order_number_sequences.next_value + 1
-       RETURNING next_value - 1 AS value`,
-      [year, `LTC-${year}-%`]
-    );
-    const orderNumber = `LTC-${year}-${String(sequence.rows[0].value).padStart(6, '0')}`;
+    const year = orderSeries();
+    const sequence = await client.query(nextOrderNumberSql,[year]);
+    const orderNumber = `LTC-${year}-${sequence.rows[0].value}`;
 
     await client.query(
       `INSERT INTO orders (

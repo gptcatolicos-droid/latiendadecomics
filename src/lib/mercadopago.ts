@@ -19,7 +19,7 @@ export async function createPaymentPreference(order: Order, publicToken: string)
   // provider amount aligned with coupons, preventa deposits and shipping.
   const items = [{
     id: order.id,
-    title: `Pedido ${order.order_number} · La Tienda de Comics`,
+    title: `La Tienda de Comics · Pedido ${order.order_number}`,
     quantity: 1,
     unit_price: Number(order.total_cop),
     currency_id: 'COP',

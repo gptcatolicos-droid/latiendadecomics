@@ -67,7 +67,7 @@ export default function Lookup(){
     const result=await r.json();if(r.ok){setNumber(String(values.number).trim().toUpperCase());setOrder(result)}else setNotice(result.error)
    }catch{setNotice('No pudimos consultar el estado. Inténtalo de nuevo.')}finally{setBusy(false)}
  }}>
- <label>Número de pedido<input required name="number" placeholder="LTC-AAAA-000000" minLength={6} maxLength={64} autoCapitalize="characters" spellCheck={false}/></label>
+ <label>Número de pedido<input required name="number" placeholder="LTC-2027-9501" minLength={6} maxLength={64} autoCapitalize="characters" spellCheck={false}/></label>
  <label>Correo electrónico<input required name="email" type="email" placeholder="tu@correo.com" autoComplete="email"/></label>
  {notice&&<p className="order-error" role="alert">{notice}</p>}
  <button className="orders-action" disabled={busy}>{busy?'Consultando…':'Consultar pedido'}<span aria-hidden="true">→</span></button></form>

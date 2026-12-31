@@ -1,4 +1,5 @@
 'use client';
+import {whatsappLink} from '@/modules/orders/mobile';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
@@ -66,6 +67,7 @@ export default function OrderDetailPage() {
     return s + margin * i.quantity;
   }, 0);
 
+  const whatsapp=whatsappLink(order.customer?.phone,order.shipping_address?.country_code || order.customer?.country || 'CO');
   return (
     <div style={{ padding: 32 }}>
       {/* Header */}
@@ -127,7 +129,7 @@ export default function OrderDetailPage() {
           <div style={{ fontSize: 15, fontWeight: 600 }}>{order.customer?.name}</div>
           <div style={{ fontSize: 13, color: '#555', marginTop: 4, lineHeight: 1.6 }}>
             {order.customer?.email}<br />
-            {order.customer?.phone}<br />
+            {whatsapp ? <><a style={{color:'#06643d',fontWeight:700}} target="_blank" rel="noopener noreferrer" href={whatsapp}>Abrir WhatsApp · {order.customer.phone} ↗</a><br /></> : order.customer?.phone && <>{order.customer.phone}<br /></>}
             {order.customer?.country}
           </div>
         </div>

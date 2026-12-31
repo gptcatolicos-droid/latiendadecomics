@@ -1,4 +1,5 @@
 'use client';
+import {mobile} from '@/modules/orders/mobile';
 import StoreFooter from '@/components/StoreFooter';
 import {copSummary} from '@/modules/orders/pricing';
 import { useState, useEffect } from 'react';
@@ -42,6 +43,7 @@ export default function Checkout({pricing,demo,preview}:{pricing:Pricing;demo?:L
   const [couponError, setCouponError] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [phoneTouched,setPhoneTouched]=useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
   const [form, setForm] = useState({
     name: '', email: '', phone: '',
@@ -108,6 +110,7 @@ export default function Checkout({pricing,demo,preview}:{pricing:Pricing;demo?:L
 
 
   const belowMin=Number(couponApplied?.min_order_usd)>subtotal;
+  const phone=mobile(form.phone,country);
   async function submit(){
     if(loading||!cart.length||belowMin)return;
     setError('');setNotice('');
@@ -126,6 +129,11 @@ export default function Checkout({pricing,demo,preview}:{pricing:Pricing;demo?:L
       }catch{setError('No se pudo verificar el carrito.')}finally{setLoading(false)}
       return;
     }
+    if(!phone){
+      setPhoneTouched(true);
+      document.getElementById('contact-phone')?.focus();
+      return;
+    }
     if (!form.name || !form.email || !form.line1 || !form.city) {
       setError('Por favor completa todos los campos obligatorios');
       return;
@@ -138,7 +146,7 @@ export default function Checkout({pricing,demo,preview}:{pricing:Pricing;demo?:L
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          customer: { name: form.name, email: form.email, phone: form.phone, country },
+          customer: { name: form.name, email: form.email, phone, country },
           shipping_address: {
             line1: form.line1, city: form.city, postal_code: form.postal,
             country: selectedCountry.name, country_code: country,
@@ -181,12 +189,24 @@ export default function Checkout({pricing,demo,preview}:{pricing:Pricing;demo?:L
         <h1>Finalizar <span>compra</span></h1>
         {testing&&<p className="test-note">Vista previa · Sin pedidos ni cobros. No necesitas ingresar datos personales.</p>}
         <h2>Contacto</h2>
-        {field('email','Correo electrónico','email','email',3,254)}
+        <div className="field-grid">
+          {field('email','Correo electrónico','email','email',3,254)}
+          <label>Celular WhatsApp
+            <input id="contact-phone" type="tel" inputMode="tel" autoComplete={testing?'off':'tel'}
+              required={!testing} maxLength={40} placeholder={country==='CO'?'300 123 4567':'+ Indicativo y número'}
+              aria-invalid={phoneTouched&&!phone} aria-describedby="phone-help"
+              value={form.phone} onBlur={()=>setPhoneTouched(!testing)}
+              onChange={e=>setForm({...form,phone:e.target.value})}/>
+          </label>
+        </div>
+        <p id="phone-help" className="phone-help" aria-live="polite">
+          {phoneTouched&&!phone ? <strong>{country==='CO'?'Ingresa un celular colombiano de 10 dígitos que empiece por 3 o usa el indicativo internacional con +.':'Revisa tu celular e incluye el indicativo internacional con +.'}</strong>
+            :'Usaremos tu WhatsApp para consultas sobre tu pedido y la entrega.'}
+        </p>
         {!testing&&<label className="opt-in"><input type="checkbox" checked={marketingConsent} onChange={e=>setMarketingConsent(e.target.checked)}/>Quiero recibir recordatorios de mi carrito y novedades de la tienda.</label>}
         <h2>Entrega</h2>
         <div className="field-grid">
-          {field('name','Nombre y apellido','name')}
-          {field('phone','Teléfono (opcional)','tel','tel',0,40,true)}
+          <div style={{gridColumn:'1 / -1'}}>{field('name','Nombre y apellido','name')}</div>
           <label>País<select value={country} onChange={e=>{setCountry(e.target.value);setNotice('')}}>
             {COUNTRIES.map(c=><option key={c.code} value={c.code}>{c.name.split(' ')[0]==='Estados'?'Estados Unidos':c.name.split(' ')[0]}</option>)}
           </select></label>
@@ -223,7 +243,7 @@ export default function Checkout({pricing,demo,preview}:{pricing:Pricing;demo?:L
         {summary.discount>0&&<div className="amount"><span>Descuento</span>−{pesos(summary.discount)}</div>}
         <div className="amount grand"><strong>Total</strong><strong><small>COP</small> {pesos(totalCop)}</strong></div>
         <button type="submit" className="pay" disabled={loading||belowMin||totalCop<=0}>{loading?'Procesando…':testing?'Probar compra':'Comprar'}</button>
-        <p className="method">Pago seguro con <strong>Mercado Pago</strong> en pesos colombianos.</p>
+        <p className="method">Pago seguro con <strong>Mercado Pago</strong> en pesos colombianos. {process.env.NEXT_PUBLIC_MP_STORE_BRANDED!=='true'&&<>En la pantalla de pago puede aparecer <strong>MixingMusic</strong>. Verifica que el detalle diga La Tienda de Comics y coincida con tu total.</>}</p>
         {error&&<p role="alert">{error}</p>}
         {notice&&<p role="status">{notice}</p>}
       </aside>

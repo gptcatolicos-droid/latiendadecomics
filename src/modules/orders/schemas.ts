@@ -1,3 +1,4 @@
+import {mobile} from './mobile';
 import { z } from 'zod';
 
 const cleanText = (min: number, max: number) => z.string().trim().min(min).max(max);
@@ -6,7 +7,7 @@ export const createOrderSchema = z.object({
   customer: z.object({
     name: cleanText(2, 120),
     email: z.string().trim().email().max(254).transform(value => value.toLowerCase()),
-    phone: z.string().trim().max(40).optional().or(z.literal('')),
+    phone: cleanText(1,40),
     country: z.string().trim().max(80).optional(),
   }).strict(),
   shipping_address: z.object({
@@ -40,7 +41,14 @@ export const createOrderSchema = z.object({
   // Accepted for backwards compatibility but never trusted for pricing.
   expected_cop: z.number().int().positive().optional(),
   shipping_zone: z.enum(['colombia', 'international']).optional(),
-}).strict();
+}).strict().transform((input,ctx)=>{
+  const phone=mobile(input.customer.phone,input.shipping_address.country_code);
+  if (!phone) {
+    ctx.addIssue({code:'custom',path:['customer','phone'],message:'Revisa tu celular WhatsApp y el indicativo del país.'});
+    return z.NEVER;
+  }
+  return {...input,customer:{...input.customer,phone:String(phone)}};
+});
 
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 

@@ -6,7 +6,7 @@ import { paymentMatchesOrder } from '@/modules/payments/service';
 import { verifyWebhookSignature } from '@/lib/mercadopago';
 
 const validOrder = {
-  customer: { name: 'Bruce Wayne', email: 'bruce@example.com', country: 'CO' },
+  customer: { name: 'Bruce Wayne', email: 'bruce@example.com', phone:'3001234567', country: 'CO' },
   shipping_address: {
     line1: 'Calle 123 # 45-67', city: 'Bogotá', country: 'Colombia', country_code: 'CO',
   },
@@ -90,3 +90,14 @@ describe('Mercado Pago verification', () => {
     expect(paymentMatchesOrder({ ...payment, external_reference: 'order-2' }, order)).toBe(false);
   });
 });
+
+describe('WhatsApp de contacto',()=>{
+  const order=(phone?:string)=>createOrderSchema.safeParse({...validOrder,customer:{...validOrder.customer,phone}})
+  it.each([undefined,'','palacio','123456','6015551234','3001234567 ext 22'])('rechaza %s',phone=>{
+    expect(order(phone).success).toBe(false)
+  })
+  it.each([['300 123 4567','+573001234567'],['+57 300-123-4567','+573001234567'],['+1 202 555 0123','+12025550123']])('normaliza %s',(phone,result)=>{
+    const parsed=order(phone)
+    expect(parsed.success&&parsed.data.customer.phone).toBe(result)
+  })
+})

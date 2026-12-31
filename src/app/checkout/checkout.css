@@ -56,3 +56,7 @@
 }
 @media(max-width:420px){.purchase .field-grid {grid-template-columns:1fr}}
 .purchase header{flex-wrap:wrap}
+.purchase .phone-help {margin:8px 0 0;font-size:12px;line-height:1.5;color:#54545b}
+.purchase .phone-help strong {color:#b31920}
+.purchase input#contact-phone[aria-invalid=true] {border-color:#b31920}
+@media(max-width:800px){.purchase .field-grid label:nth-child(4){grid-column:1/-1}}
