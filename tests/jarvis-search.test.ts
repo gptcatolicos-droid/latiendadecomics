@@ -3,11 +3,11 @@ import {NextRequest} from 'next/server';
 import {answer} from '@/modules/catalog/answer';
 
 const {catalog,create}=vi.hoisted(()=>({catalog:vi.fn(),create:vi.fn()}));
-vi.mock('@/modules/catalog/store',()=>({catalog}));
+vi.mock('@/modules/catalog/store',()=>({catalog,catalogCharacters:async()=>[]}));
 vi.mock('openai',()=>({default:class{chat={completions:{create}}}}));
 const book={id:'1',title:'Spider-Man Noir',universe:'Marvel',price_cop:145000,price_usd:35};
 const ask=async(content:string,term='')=>(await answer(new NextRequest('https://example.com/api/tienda/chat',{
- method:'POST',body:JSON.stringify({messages:[{role:'user',content}],term}),
+ method:'POST',headers:{'x-forwarded-for':'test-'+encodeURIComponent(content)},body:JSON.stringify({messages:[{role:'user',content}],term}),
 }))).json();
 beforeEach(()=>{
  vi.stubEnv('OPENAI_API_KEY','test');
@@ -42,4 +42,15 @@ it('keeps the requested issue when the parser broadens a search',async()=>{
  const r=await ask('spidermna Noir #98765');
  expect(r.term).toBe('Spider-Man Noir #98765');
  expect(r.hasProducts).toBe(false);
+});
+it('introduces the character and shows the catalog for a conversational request',async()=>{
+ const r=await ask('¿Tienes algo de spidermna?');
+ expect(r.text).toMatch(/^Parece que buscas algo de Spider-Man\. Te muestro lo que tenemos\./);
+ expect(r.products).toEqual([book]);
+});
+it('does not promise results for an unavailable character',async()=>{
+ catalog.mockResolvedValue([]);
+ const r=await ask('wolvernie');
+ expect(r.text).toContain('Wolverine');
+ expect(r.text).not.toContain('Te muestro');
 });

@@ -156,6 +156,7 @@ export default function ShopPage({ initial,live=false }: { initial: Book[];live?
       const data = await r.json();
       if (!r.ok) throw Error();
       setMessages([...conversation, { role: "assistant", content: data.text }]);
+      if(data.clarify)return;
       setTerm(data.term);
       setBooks(data.products);
       if(live)commerce('view_item_list',data.products,{item_list_name:'Resultados de Jarvis'});

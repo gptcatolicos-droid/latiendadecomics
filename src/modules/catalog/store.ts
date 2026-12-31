@@ -39,3 +39,15 @@ export async function catalog(term: string, limit = 30, universe: 'DC'|'Marvel'|
   );
   return res.rows as Book[];
 }
+
+// Product tags automatically extend the dictionary as the catalog grows.
+export async function catalogCharacters():Promise<string[]> {
+  const {rows}=await query(`SELECT DISTINCT tag AS name FROM products p
+    CROSS JOIN LATERAL jsonb_array_elements_text(
+      CASE WHEN jsonb_typeof(p.characters)='array' THEN p.characters ELSE '[]'::jsonb END
+    ) AS tags(tag)
+    WHERE p.status='published' AND p.universe IN ('DC','Marvel')
+      AND p.migration_choice IS DISTINCT FROM 'skip' AND length(tag) BETWEEN 3 AND 60
+    UNION SELECT name FROM characters WHERE lower(universe) IN ('dc','marvel')`);
+  return rows.map(row=>row.name).filter(name=>typeof name==='string'&&/^[\p{L}\d .’'\-]+$/u.test(name));
+}
