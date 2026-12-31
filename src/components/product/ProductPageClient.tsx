@@ -1,6 +1,8 @@
 'use client';
 import {editionDescription} from '@/lib/editionDescription';
 import {useRememberBook} from '../RecentBooks';
+import Recommendations from './Recommendations';
+import type {Recommendation} from '@/modules/catalog/recommend';
 import StoreFooter from '@/components/StoreFooter';
 import {ProductLabels,delivery} from '../ProductLabels';
 import { useState, useEffect, useRef } from 'react';
@@ -85,7 +87,7 @@ export function EditionConversation({product,variant}:{product:Product;variant?:
   </>
 }
 
-export default function ProductPageClient({product,preview,onBack}:{product:Product;onBack?:()=>void;preview?:Preview}) {
+export default function ProductPageClient({product,preview,onBack,related}:{product:Product;related?:Recommendation[];onBack?:()=>void;preview?:Preview}) {
   useRememberBook(preview?undefined:product.id);
   const [qty,setQty]=useState(1);
   const [activeImg,setActiveImg]=useState(0);
@@ -172,6 +174,7 @@ export default function ProductPageClient({product,preview,onBack}:{product:Prod
       </div>
       <h2>Sobre esta <em>edición</em></h2>
       <EditionConversation key={selectedVariant?.id||product.id} product={product} variant={selectedVariant?.id}/>
+      <Recommendations key={product.id} id={product.id} initial={related}/>
     </aside>
     <article>
       <div className="edition-grid">

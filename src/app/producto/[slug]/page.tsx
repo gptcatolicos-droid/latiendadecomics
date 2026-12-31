@@ -1,3 +1,4 @@
+import {candidates,selectBooks} from '@/modules/catalog/recommend';
 export const dynamic = 'force-dynamic';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
@@ -17,20 +18,6 @@ async function getProduct(slug: string) {
   `, [slug]);
   if (!r.rows.length) return null;
   return parseProduct(r.rows[0]);
-}
-
-async function getRelated(category: string, excludeSlug: string) {
-  try {
-    await ensureInit();
-    const r = await query(`
-      SELECT p.slug, p.title, p.price_cop, p.publisher,
-             (SELECT url FROM product_images WHERE product_id = p.id AND is_primary = true LIMIT 1) as image
-      FROM products p
-      WHERE p.status = 'published' AND p.category = $1 AND p.slug != $2
-      ORDER BY p.featured DESC, RANDOM() LIMIT 4
-    `, [category, excludeSlug]);
-    return r.rows;
-  } catch { return []; }
 }
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.latiendadecomics.com';
@@ -91,7 +78,7 @@ export default async function ProductPage({ params }: PageProps) {
   const isInStock = product.stock === -1 || Number(product.stock) > 0;
 
   // Related products for cross-sell
-  const related = await getRelated(product.category, params.slug);
+  const related = selectBooks(await candidates(product.id).catch(()=>[]),[]);
 
   // ── JSON-LD: Product (Rich Results) ─────────────────────────────────────
   const productJsonLd: any = {
@@ -147,7 +134,7 @@ export default async function ProductPage({ params }: PageProps) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c') }} />
       {relatedJsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(relatedJsonLd).replace(/</g, '\\u003c') }} />}
       <span hidden data-shop-event={JSON.stringify({event:'view_item',products:[{id:product.id,title:product.title,price_usd:product.price_usd}]})}/>
-      <ProductPageClient product={product} />
+      <ProductPageClient product={product} related={related} />
     </>
   );
 }
