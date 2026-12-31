@@ -39,7 +39,7 @@ const MARVEL_SERIES = [
 const faqItems = [
   { q:'¿Dónde comprar comics Marvel en Colombia?', a:'Puedes comprar comics Marvel originales en La Tienda de Comics (latiendadecomics.com). Tenemos cómics de Spider-Man, Iron Man, Thor, Avengers y todos los personajes Marvel con envío a toda Colombia.' },
   { q:'¿Cuál es el mejor comic Marvel para empezar?', a:'Para empezar con Marvel recomendamos: Amazing Spider-Man (el más accesible), Avengers (la historia del equipo), o Civil War (saga épica). Todos disponibles en La Tienda de Comics Colombia.' },
-  { q:'¿Cuánto cuestan los comics Marvel en Colombia?', a:'Los comics Marvel en Colombia varían entre $30,000 y $200,000 COP según la edición. En La Tienda de Comics encontrarás los mejores precios con envío incluido.' },
+  { q:'¿Cuánto cuestan los comics Marvel en Colombia?', a:'Los comics Marvel en Colombia varían entre $30,000 y $200,000 COP según la edición. El envío cuesta $7.500 COP por pedido para todos los destinos disponibles. Es gratis si el subtotal después de descuentos supera los $180.000 COP.' },
 ];
 
 const jsonLd = {

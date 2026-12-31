@@ -200,8 +200,6 @@ export async function ensureInit() {
   ];
 
   const defaults: Record<string, string> = {
-    shipping_colombia_usd: '5',
-    shipping_international_usd: '30',
     default_margin_percent: '25',
     preventa_default_percent: '30',
     store_name: 'La Tienda de Comics',
@@ -240,10 +238,4 @@ export async function getExchangeRate() {
 export async function usdToCop(usd: number): Promise<number> {
   const rate = await getExchangeRate();
   return Math.round(usd * parseFloat(rate.usd_to_cop));
-}
-
-export async function getShippingRate(zone: 'colombia' | 'international'): Promise<number> {
-  const key = zone === 'colombia' ? 'shipping_colombia_usd' : 'shipping_international_usd';
-  const val = await getSetting(key);
-  return parseFloat(val || (zone === 'colombia' ? '5' : '30'));
 }

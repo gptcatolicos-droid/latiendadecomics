@@ -344,7 +344,7 @@ export default function HomeClient() {
                   <span className="price-tag">+25%</span>
                 </div>
                 <p className="price-cop">≈ ${selectedProduct.price_cop.toLocaleString('es-CO')} COP</p>
-                <p className="price-ship">🚚 Envío Colombia: $5 · Internacional: $30</p>
+                <p className="price-ship">🚚 El envío cuesta $7.500 COP por pedido para todos los destinos disponibles. Es gratis si el subtotal después de descuentos supera los $180.000 COP.</p>
               </div>
 
               {/* Delivery */}

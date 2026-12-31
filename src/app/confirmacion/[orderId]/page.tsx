@@ -1,3 +1,4 @@
+import {shippingLabel} from '@/modules/orders/pricing';
 export const dynamic = 'force-dynamic';
 
 import type { Metadata } from 'next';
@@ -17,7 +18,7 @@ async function getOrder(orderId: string, token?: string) {
     await ensureInit();
     const result = await query(
       `SELECT id, order_number, status, payment_status, shipping_zone,
-       shipping_usd, discount_usd, total_usd,total_cop,checkout_provider
+       shipping_usd, shipping_cop, discount_usd, total_usd,total_cop,checkout_provider
        FROM orders WHERE id = $1 AND public_token_hash = $2`,
       [orderId, hashPublicToken(token)]
     );
@@ -97,7 +98,7 @@ export default async function ConfirmacionPage({ params, searchParams }: {
           })}
 
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', fontSize: 13, color: '#999' }}>
-            <span>Envío</span><span>${Number(order.shipping_usd).toFixed(2)} USD</span>
+            <span>Envío</span><span>{shippingLabel(order)}</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 17, fontWeight: 700, paddingTop: 12, borderTop: '1.5px solid #E8E8E8', marginTop: 8 }}>
             <span>Total</span>

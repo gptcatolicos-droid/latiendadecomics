@@ -1,4 +1,5 @@
 'use client';
+import {shippingLabel} from '@/modules/orders/pricing';
 import {whatsappLink} from '@/modules/orders/mobile';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -140,7 +141,7 @@ export default function OrderDetailPage() {
           <div style={{ fontSize: 13, color: '#555', lineHeight: 1.6 }}>
             {order.shipping_address?.line1}<br />
             {order.shipping_address?.city}, {order.shipping_address?.country}<br />
-            Zona: {order.shipping_zone === 'colombia' ? '🇨🇴 Colombia ($5)' : '🌎 Internacional ($30)'}
+            Zona: {order.shipping_zone === 'colombia' ? '🇨🇴 Colombia' : '🌎 Internacional'}
           </div>
         </div>
       </div>
@@ -172,7 +173,7 @@ export default function OrderDetailPage() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10 }}>
         {[
           { l: 'Total cobrado', v: `$${parseFloat(order.total_usd).toFixed(2)} USD`, c: '#CC0000' },
-          { l: 'Envío cobrado', v: `$${parseFloat(order.shipping_usd || 0).toFixed(2)} USD`, c: '#555' },
+          { l: 'Envío cobrado', v: shippingLabel(order), c: '#555' },
           { l: 'Costo estimado', v: `~$${(parseFloat(order.subtotal_usd) / 1.25).toFixed(2)} USD`, c: '#555' },
           { l: 'Ganancia estimada', v: `+$${profit?.toFixed(2) || '0.00'} USD`, c: '#16a34a' },
         ].map(stat => (

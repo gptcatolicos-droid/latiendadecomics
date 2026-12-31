@@ -162,7 +162,7 @@ export async function createReservedOrder(input: CreateOrderInput): Promise<Crea
         [input.coupon_code]
       );
       coupon = couponResult.rows[0];
-      if (!coupon) throw new OrderInputError('Cupón no válido o expirado');
+      if (!coupon || coupon.type==='free_shipping') throw new OrderInputError('Cupón no válido o expirado');
       if (coupon.min_order_usd && subtotalUsd < Number(coupon.min_order_usd)) {
         throw new OrderInputError(`El cupón requiere un subtotal mínimo de $${Number(coupon.min_order_usd).toFixed(2)} USD`);
       }
@@ -179,12 +179,10 @@ export async function createReservedOrder(input: CreateOrderInput): Promise<Crea
     }
 
     const zone: ShippingZone = deriveShippingZone(input.shipping_address.country_code);
-    const shippingUsd = coupon?.type === 'free_shipping'
-      ? 0
-      : await getNumericSetting(client, zone === 'colombia' ? 'shipping_colombia_usd' : 'shipping_international_usd', zone === 'colombia' ? 5 : 30);
+    const {total:totalCop,shipping:shippingCop}=copSummary(subtotalCop,exchangeRate,coupon && {type:coupon.type,value:Number(coupon.value)});
+    const shippingUsd=roundMoney(shippingCop/exchangeRate);
     const discountUsd = calculateDiscount(subtotalUsd, coupon && { type: coupon.type, value: Number(coupon.value) });
     const totalUsd = roundMoney(Math.max(0, subtotalUsd + shippingUsd - discountUsd));
-    const totalCop = copSummary(subtotalCop,shippingUsd,exchangeRate,coupon && {type:coupon.type,value:Number(coupon.value)}).total;
     if(totalCop<=0||!Number.isSafeInteger(totalCop))throw new OrderInputError('Total inválido.');
     if(input.expected_cop!==undefined && input.expected_cop!==totalCop)throw new OrderInputError('El total cambió. Actualiza el carrito antes de pagar.',409);
 
@@ -198,10 +196,10 @@ export async function createReservedOrder(input: CreateOrderInput): Promise<Crea
         customer_name, customer_email, customer_phone, customer_country,
         shipping_line1, shipping_line2, shipping_city, shipping_state, shipping_postal,
         shipping_country, shipping_country_code, shipping_zone,
-        subtotal_usd, shipping_usd, discount_usd, total_usd, total_cop, coupon_code, checkout_provider
+        subtotal_usd, shipping_usd, discount_usd, total_usd, total_cop, coupon_code, checkout_provider, shipping_cop
       ) VALUES (
         $1,$2,'pending','pending','reserved',$3,NOW() + INTERVAL '30 minutes',
-        $4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,'mercadopago'
+        $4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,'mercadopago',$22
       )`,
       [
         orderId, orderNumber, publicTokenHash,
@@ -209,7 +207,7 @@ export async function createReservedOrder(input: CreateOrderInput): Promise<Crea
         input.shipping_address.line1, input.shipping_address.line2 || null, input.shipping_address.city,
         input.shipping_address.state || null, input.shipping_address.postal_code || null,
         input.shipping_address.country, input.shipping_address.country_code, zone,
-        subtotalUsd, shippingUsd, discountUsd, totalUsd, totalCop, input.coupon_code || null,
+        subtotalUsd, shippingUsd, discountUsd, totalUsd, totalCop, input.coupon_code || null, shippingCop,
       ]
     );
 

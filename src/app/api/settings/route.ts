@@ -5,7 +5,6 @@ import { z } from 'zod';
 
 const PUBLIC_KEYS = new Set([
   'store_name', 'whatsapp_number', 'background_opacity',
-  'shipping_colombia_usd', 'shipping_international_usd',
   'site_font', 'font_heading', 'font_body', 'font_cards', 'font_chat',
   'color_h1', 'color_h2', 'color_body', 'color_price', 'color_card_title',
   'color_btn_buy_bg', 'color_btn_buy_text', 'color_btn_view_bg', 'color_btn_view_text',

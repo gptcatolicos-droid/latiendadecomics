@@ -82,7 +82,7 @@ export default function ProductDrawer({ product, onClose }: { product: any; onCl
             </div>
             {!isAmazon && (
               <div style={{ fontSize: 11, color: '#15803d', marginTop: 6, fontWeight: 600 }}>
-                🚚 Envío Colombia: $5 · Internacional: $30
+                🚚 El envío cuesta $7.500 COP por pedido para todos los destinos disponibles. Es gratis si el subtotal después de descuentos supera los $180.000 COP.
               </div>
             )}
           </div>

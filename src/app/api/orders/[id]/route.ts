@@ -42,6 +42,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
         preventa_amount_paid: item.preventa_amount_paid,
       })),
       shipping_usd: order.shipping_usd,
+      shipping_cop: order.shipping_cop,
       discount_usd: order.discount_usd,
       total_usd: order.total_usd,
       shipping_zone: order.shipping_zone,

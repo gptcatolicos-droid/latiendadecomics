@@ -1,3 +1,4 @@
+import {shippingLabel} from '@/modules/orders/pricing';
 import { Resend } from 'resend';
 import type { Order } from '@/types';
 
@@ -61,7 +62,7 @@ export async function sendOrderConfirmation(order: Order) {
             <p style="font-size:11px;font-weight:700;color:#999;text-transform:uppercase;letter-spacing:.06em;margin:0 0 12px">Pedido ${escapeHtml(order.order_number)}</p>
             ${orderItemsHtml(order)}
             <div style="border-top:1px solid #E8E8E8;margin-top:8px">
-              <div style="${styles.row}"><span>Envío</span><span>$${order.shipping_usd.toFixed(2)}</span></div>
+              <div style="${styles.row}"><span>Envío</span><span>${shippingLabel(order)}</span></div>
               ${order.discount_usd > 0 ? `<div style="${styles.row}"><span>Descuento</span><span>-$${order.discount_usd.toFixed(2)}</span></div>` : ''}
               <div style="${styles.total}"><span>Total</span><span style="color:#CC0000">$${Number(order.total_cop).toLocaleString('es-CO')} COP</span></div>
             </div>

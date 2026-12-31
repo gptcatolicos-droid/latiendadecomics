@@ -19,7 +19,7 @@ const COUNTRIES = [
 ];
 
 
-export type Pricing={exchangeRate:number;colombiaShippingUsd:number;internationalShippingUsd:number};
+export type Pricing={exchangeRate:number};
 type Line={id:string;line_id?:string;slug?:string;title:string;variant_id?:string;variant_title?:string;image_url?:string;quantity:number;stock?:number;price_usd:number;price_cop:number;is_preventa?:boolean};
 type Preview={items:Line[];ready:boolean;updateQty:(id:string,quantity:number)=>void};
 const pesos=(n:number)=>'$'+n.toLocaleString('es-CO');
@@ -87,9 +87,8 @@ export default function Checkout({pricing,demo,preview}:{pricing:Pricing;demo?:L
   }, [testing, cart, cartId, form.email, marketingConsent, setCustomerEmail]);
 
   const zone = COUNTRIES.find(c => c.code === country)?.zone || 'colombia';
-  const shippingUsd = zone === 'colombia' ? pricing.colombiaShippingUsd : pricing.internationalShippingUsd;
   const subtotal = cart.reduce((s, i) => s + i.price_usd * i.quantity, 0);
-  const summary=copSummary(cart.reduce((sum,i)=>sum+(Number(i.price_cop)||Math.round(i.price_usd*pricing.exchangeRate))*i.quantity,0),shippingUsd,pricing.exchangeRate,couponApplied);
+  const summary=copSummary(cart.reduce((sum,i)=>sum+(Number(i.price_cop)||Math.round(i.price_usd*pricing.exchangeRate))*i.quantity,0),pricing.exchangeRate,couponApplied);
   const totalCop = summary.total;
 
   const applyCoupon = async () => {
@@ -240,6 +239,7 @@ export default function Checkout({pricing,demo,preview}:{pricing:Pricing;demo?:L
         {belowMin&&<p role="alert">El carrito no alcanza el mínimo del cupón.</p>}
         <div className="amount"><span>Subtotal</span>{pesos(summary.subtotal)}</div>
         <div className="amount"><span>Envío {zone==='colombia'?'en Colombia':'internacional'}</span>{summary.shipping?pesos(summary.shipping):'Gratis'}</div>
+        <p className="phone-help">Envío gratis en compras superiores a $180.000 COP después de descuentos.</p>
         {summary.discount>0&&<div className="amount"><span>Descuento</span>−{pesos(summary.discount)}</div>}
         <div className="amount grand"><strong>Total</strong><strong><small>COP</small> {pesos(totalCop)}</strong></div>
         <button type="submit" className="pay" disabled={loading||belowMin||totalCop<=0}>{loading?'Procesando…':testing?'Probar compra':'Comprar'}</button>

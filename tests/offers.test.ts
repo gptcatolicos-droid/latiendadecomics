@@ -15,8 +15,16 @@ it('valida plazos, descuento y depósito',()=>{
 
 import {copSummary} from '../src/modules/orders/pricing'
 it('respeta pesos fijos al sumar envío y aplicar cupones',()=>{
- expect(copSummary(86999,5,4123).total).toBe(107614)
- expect(copSummary(86999,5,4123,{type:'percentage',value:15}).total).toBe(94564)
- expect(copSummary(86999,5,4123,{type:'fixed',value:1}).total).toBe(103491)
- expect(copSummary(86999,5,4123,{type:'free_shipping',value:0}).total).toBe(86999)
+ expect(copSummary(86999,4123).total).toBe(94499)
+ expect(copSummary(86999,4123,{type:'percentage',value:15}).total).toBe(81449)
+ expect(copSummary(86999,4123,{type:'fixed',value:1}).total).toBe(90376)
+ expect(copSummary(86999,4123,{type:'free_shipping',value:0}).total).toBe(94499)
+})
+
+it('cobra una tarifa por pedido y solo exime sobre 180.000 netos',()=>{
+ expect(copSummary(51000,3800).total).toBe(58500)
+ expect(copSummary(180000,4100).total).toBe(187500)
+ expect(copSummary(180001,4100).total).toBe(180001)
+ expect(copSummary(200000,4100,{type:'percentage',value:10}).shipping).toBe(7500)
+ expect(copSummary(200000,4100,{type:'percentage',value:9}).shipping).toBe(0)
 })

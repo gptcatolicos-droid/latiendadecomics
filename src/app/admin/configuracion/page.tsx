@@ -87,18 +87,9 @@ export default function ConfiguracionPage() {
       {/* Envios */}
       <div style={sectionStyle}>
         <h2 style={{ fontSize: 14, fontWeight: 700, color: '#111', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span>🚚</span> Tarifas de envio
+          <span>🚚</span> Tarifa de envío
         </h2>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-          <div>
-            <label style={labelStyle}>Colombia (USD)</label>
-            <input type="number" step="0.5" {...inp('shipping_colombia_usd', '5')} style={inputStyle} />
-          </div>
-          <div>
-            <label style={labelStyle}>Internacional (USD)</label>
-            <input type="number" step="1" {...inp('shipping_international_usd', '30')} style={inputStyle} />
-          </div>
-        </div>
+        <p>Colombia e internacional · $7.500 COP por pedido. Gratis en compras superiores a $180.000 COP después de descuentos.</p>
       </div>
 
       {/* Margen */}

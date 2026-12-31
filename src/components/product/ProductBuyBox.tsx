@@ -106,7 +106,7 @@ export default function ProductBuyBox({ product }: { product: Product }) {
           <span className="text-xs ml-1">(tasa aplicada automáticamente)</span>
         </p>
         <p className="text-xs text-green-600 mt-2">
-          🚚 Envío Colombia: $5 USD · Internacional: $30 USD
+          🚚 El envío cuesta $7.500 COP por pedido para todos los destinos disponibles. Es gratis si el subtotal después de descuentos supera los $180.000 COP.
         </p>
       </div>
 
