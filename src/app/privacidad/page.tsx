@@ -10,7 +10,7 @@ export default function PrivacidadPage() {
   const today = new Date().toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric' });
   return (
     <div style={{ maxWidth: 760, margin: '0 auto', padding: '48px 24px 80px', fontFamily: '-apple-system, BlinkMacSystemFont, sans-serif', color: '#222', lineHeight: 1.7 }}>
-      <a href="/" style={{ fontSize: 13, color: '#CC0000', textDecoration: 'none', display: 'inline-block', marginBottom: 32 }}>← Volver a la tienda</a>
+      <a href="/" style={{ fontSize: 13, color: '#CC0000', textDecoration: 'none', display: 'inline-block', marginBottom: 32 }}>← Volver a la tienda</a> · <a href="/blog">Galerías</a>
       <h1 style={{ fontSize: 32, fontWeight: 700, marginBottom: 6, letterSpacing: '-.02em' }}>Política de Privacidad y Tratamiento de Datos</h1>
       <p style={{ fontSize: 13, color: '#888', marginBottom: 8 }}>Última actualización: {today}</p>
       <p style={{ fontSize: 13, color: '#888', marginBottom: 40 }}>En cumplimiento de la Ley 1581 de 2012 y el Decreto 1377 de 2013 de Colombia sobre protección de datos personales.</p>

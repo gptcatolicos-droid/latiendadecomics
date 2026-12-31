@@ -26,11 +26,13 @@ const jsonLd = {
   publisher: { '@type': 'Organization', name: 'La Tienda de Comics', url: BASE_URL },
 };
 
-export default function PersonajesPage() {
+import {galleries} from '@/lib/galleries'
+export default async function PersonajesPage() {
+  const list=await galleries()
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <PersonajesClient />
+      <PersonajesClient list={list} />
     </>
   );
 }

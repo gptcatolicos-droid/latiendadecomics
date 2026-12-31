@@ -18,17 +18,17 @@ export default function SiteNav({ activePage }: SiteNavProps) {
         .site-nav-cart{background:#F5C518;color:#0A0A0A;padding:6px 14px;font-size:11px;font-weight:800;font-family:monospace;letter-spacing:.08em;border:2px solid #0A0A0A;text-transform:uppercase;box-shadow:2px 2px 0 #0A0A0A;text-decoration:none;position:relative;white-space:nowrap;flex-shrink:0;margin-left:auto}
         .site-nav-cart-badge{position:absolute;top:-7px;right:-7px;background:#CC0000;color:#fff;border-radius:50%;width:18px;height:18px;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #0A0A0A}
         @media(max-width:640px){
-          .site-nav{padding:8px 12px;gap:8px}
+          .site-nav{padding:8px 12px;gap:8px;flex-wrap:wrap}.site-nav-links{order:3;flex-basis:100%;margin:0}
           .site-nav-logo img{height:26px}
           .site-nav-links .nav-a{font-size:9px;padding:4px 7px}
           [data-nav="marvel"],[data-nav="dc"]{display:none}
         }
       `}</style>
-      <header className="site-nav">
+      <header className="site-nav" style={activePage==="blog"?{background:"#1e293b"}:undefined}>
         <a href="/" className="site-nav-logo"><img src="/logo.webp" alt="La Tienda de Comics" /></a>
         <nav className="site-nav-links">
           <a data-nav="catalogo" href="/catalogo" className={`nav-a${activePage==='catalogo'?' active':''}`}>Catálogo</a>
-          <a data-nav="blog" href="/blog" className={`nav-a${activePage==='blog'?' active':''}`}>Blog Portadas</a>
+          <a href="/blog" className={`nav-a${activePage==='blog'?' active':''}`}>Galerías</a>
           <a data-nav="marvel" href="/blog/marvel" className="nav-a" style={{opacity:.8}}>Marvel</a>
           <a data-nav="dc" href="/blog/dc" className="nav-a" style={{opacity:.8}}>DC</a>
           <a data-nav="comicsia" href="/comicsIA" className={`nav-a${activePage==='comicsIA'?' active':''}`}>Comics IA</a>

@@ -2,24 +2,13 @@ import { MetadataRoute } from 'next';
 import { CHARACTERS } from '@/lib/characters-data';
 
 export const dynamic = 'force-dynamic';
-const BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.latiendadecomics.com';
-
-const GALLERY_SLUGS = [
-  'batman','amazing-spider-man','superman','x-men','wonder-woman','iron-man','thor',
-  'incredible-hulk','captain-america','spider-man','detective-comics','wolverine',
-  'daredevil','fantastic-four','avengers','flash','green-lantern','deadpool','venom',
-  'aquaman','captain-marvel','black-panther','doctor-strange','punisher','green-arrow',
-  'uncanny-x-men','ultimate-spider-man','catwoman','nightwing','harley-quinn',
-  'guardians-of-the-galaxy','silver-surfer','thanos','nova','moon-knight',
-  'ghost-rider','blade','spawn','sandman','watchmen','infinity-gauntlet',
-  'civil-war','secret-wars','house-of-m','alpha-flight','x-factor','cable',
-  'generation-x','iron-fist','conan-the-barbarian','star-wars-1977','hulk','dc-comics-presents',
-];
+import { galleries, site as BASE } from '@/lib/galleries';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
 
   const corePages: MetadataRoute.Sitemap = [
+    ...['preguntas-frecuentes','nuestra-historia','contacto'].map(path=>({url:BASE+'/'+path})),
     { url: BASE, priority: 1.0, changeFrequency: 'daily' },
     { url: `${BASE}/catalogo`, priority: 0.95, changeFrequency: 'daily' },
     { url: `${BASE}/catalogo?categoria=comics`, priority: 0.9, changeFrequency: 'daily' },
@@ -39,7 +28,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: 'monthly' as const,
   }));
 
-  const galleryPages: MetadataRoute.Sitemap = GALLERY_SLUGS.map(slug => ({
+  const galleryPages: MetadataRoute.Sitemap = (await galleries()).map(({slug}) => ({
     url: `${BASE}/blog/covers/${slug}`,
     priority: 0.75,
     changeFrequency: 'monthly' as const,

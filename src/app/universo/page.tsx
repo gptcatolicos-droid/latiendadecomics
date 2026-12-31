@@ -29,7 +29,8 @@ const jsonLd = {
   publisher: { '@type': 'Organization', name: 'La Tienda de Comics', url: BASE_URL },
 };
 
-export default function UniversoPage({
+import {galleries} from '@/lib/galleries'
+export default async function UniversoPage({
   searchParams,
 }: {
   searchParams: { q?: string };
@@ -37,7 +38,7 @@ export default function UniversoPage({
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <UniversoClient initialQuery={searchParams.q || ''} />
+      <UniversoClient published={(await galleries()).map(g=>g.slug)} initialQuery={searchParams.q || ''} />
     </>
   );
 }

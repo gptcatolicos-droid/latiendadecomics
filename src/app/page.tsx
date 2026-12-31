@@ -19,7 +19,8 @@ export const metadata: Metadata = {
 
 const homeJsonLd = {
   '@context': 'https://schema.org',
-  '@type': 'OnlineStore',
+  '@type': 'OnlineStore', '@id':BASE+'/#tienda', foundingDate:'2012', award:'Mejor e-commerce de Latinoamérica 2018',
+  subjectOf:BASE+'/nuestra-historia',
   name: 'La Tienda de Comics',
   url: BASE,
   description,

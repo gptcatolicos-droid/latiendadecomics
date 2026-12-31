@@ -36,7 +36,7 @@ export default function Lookup(){
  return <div className="orders-shop">
  <header>
   <a href="/" aria-label="La Tienda de Comics, inicio"><img src="/logo.webp" alt="La Tienda de Comics" width="165"/></a>
-  <nav aria-label="Tienda"><a href="/" className="orders-home">Inicio</a><a href="/catalogo">Catálogo</a><a href="/checkout">Carrito ({totalItems})</a></nav>
+  <nav aria-label="Tienda"><a href="/" className="orders-home">Inicio</a><a href="/blog">Galerías</a><a href="/catalogo">Catálogo</a><a href="/checkout">Carrito ({totalItems})</a></nav>
  </header>
  <main>
   <section className="orders-intro">

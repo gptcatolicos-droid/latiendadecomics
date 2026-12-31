@@ -4,6 +4,9 @@ export default function StoreFooter(){
      <a href="/mis-pedidos">Mis pedidos</a>
      <a href="/contacto">Contacto</a>
      <a href="/catalogo">Catálogo</a>
+     <a href="/blog">Galerías</a>
+     <a href="/preguntas-frecuentes">Preguntas frecuentes</a>
+     <a href="/nuestra-historia">Nuestra historia</a>
      <a href="/terminos">Términos y condiciones</a>
      <a href="/privacidad">Política de privacidad</a>
      <a href="/sitemap.xml">Mapa del sitio</a>

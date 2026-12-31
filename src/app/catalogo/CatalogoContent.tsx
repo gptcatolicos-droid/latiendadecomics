@@ -35,11 +35,12 @@ export default function CatalogoContent({ products, categoria }: { products: Cat
       <span hidden data-shop-event={JSON.stringify({event:'view_item_list',products:products.map(({id,title,price_usd})=>({id,title,price_usd})),extra:{item_list_name:categoria||'Catálogo'}})}/>
       {/* Nav */}
       <nav style={{ background: '#0D0D0D', position: 'sticky', top: 0, zIndex: 50 }}>
-        <div style={{ maxWidth: 1200, margin: '0 auto', padding: '0 20px', height: 56, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ maxWidth: 1200, margin: '0 auto', padding: '0 20px', minHeight: 56, flexWrap:'wrap', paddingBlock:8, rowGap:8, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <a href="/" style={{ textDecoration: 'none' }}>
             <img src="/logo.webp" alt="La Tienda de Comics" style={{ height: 36, objectFit: 'contain' }} />
           </a>
           <div style={{ display: 'flex', gap: 20 }}>
+            <a href="/blog" style={{color:"#fff",fontSize:13,fontWeight:700}}>Galerías</a>
             {CATS.filter(c => c.value).map(c => (
               <a key={c.value} href={`/catalogo?categoria=${c.value}`}
                 style={{ color: categoria === c.value ? 'white' : 'rgba(255,255,255,.5)', fontSize: 13, textDecoration: 'none', fontWeight: categoria === c.value ? 700 : 400 }}>

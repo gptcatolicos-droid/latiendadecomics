@@ -20,7 +20,7 @@ const SUGGESTED_TOPICS = [
   { icon: '📖', label: 'Empezar a leer comics', q: '¿Por dónde empezar a leer comics de Marvel o DC?' },
 ];
 
-export default function UniversoClient({ initialQuery }: { initialQuery: string }) {
+export default function UniversoClient({ initialQuery, published }: { initialQuery: string; published:string[] }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState(initialQuery || '');
   const [loading, setLoading] = useState(false);
@@ -68,8 +68,9 @@ export default function UniversoClient({ initialQuery }: { initialQuery: string 
       // Add character profile links if matched
       matchedChars.forEach(c => {
         links.push({ label: `Ver perfil: ${c.name}`, href: `/personajes/${c.universe}/${c.slug}` });
-        if (c.relatedGalleries?.[0]) {
-          links.push({ label: `Portadas de ${c.name}`, href: `/blog/covers/${c.relatedGalleries[0]}` });
+        const slug=c.relatedGalleries?.find(s=>published.includes(s));
+        if (slug) {
+          links.push({ label: `Portadas de ${c.name}`, href: `/blog/covers/${slug}` });
         }
       });
 

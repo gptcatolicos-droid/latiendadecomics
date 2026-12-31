@@ -22,9 +22,11 @@ type Preview = {
   back:()=>void;
   add:(qty:number)=>void;
 };
-type Message={role:'user'|'assistant';content:string};
+import GallerySuggestion from '@/components/GallerySuggestion';
+import type {GalleryLink} from '@/lib/gallery-match';
+type Message={role:'user'|'assistant';content:string; gallery?:GalleryLink};
 
-export function EditionConversation({product,variant}:{product:Product;variant?:string}){
+export function EditionConversation({product,variant,initialGallery}:{initialGallery?:GalleryLink;product:Product;variant?:string}){
   const [messages,setMessages]=useState<Message[]>([]);
   const [busy,setBusy]=useState(false);
   const feed=useRef<HTMLDivElement>(null);
@@ -57,6 +59,7 @@ export function EditionConversation({product,variant}:{product:Product;variant?:
     if(!text.trim()||busy)return;
     const next:Message[]=[...messages,{role:'user',content:text.trim()}];
     setMessages(next);setBusy(true);
+    let gallery:GalleryLink|undefined;
     let answer='No pude consultar esta edición. Inténtalo de nuevo.';
     try{
       const response=await fetch('/api/products/'+encodeURIComponent(product.id)+'/ask',{
@@ -65,8 +68,9 @@ export function EditionConversation({product,variant}:{product:Product;variant?:
       });
       const data=await response.json();
       if(data.text)answer=data.text;
+      gallery=data.gallery;
     }catch{}finally{
-      setMessages([...next,{role:'assistant',content:answer}]);setBusy(false);
+      setMessages([...next,{role:'assistant',content:answer,gallery}]);setBusy(false);
     }
   }
 
@@ -80,14 +84,14 @@ export function EditionConversation({product,variant}:{product:Product;variant?:
         <button disabled={busy} aria-label="Enviar pregunta">↑</button>
       </form>
       <div ref={feed} className="j-feed" role="log" aria-label="Conversación con Jarvis">
-        <p><b>Jarvis</b>{intro}</p>
-        {messages.map((m,i)=><p key={i}><b>{m.role==='user'?'Tú':'Jarvis'}</b>{m.content}</p>)}
+        <p><b>Jarvis</b>{intro}<GallerySuggestion gallery={initialGallery}/></p>
+        {messages.map((m,i)=><p key={i}><b>{m.role==='user'?'Tú':'Jarvis'}</b>{m.content}<GallerySuggestion gallery={m.gallery}/></p>)}
         {busy&&<p>Consultando esta edición…</p>}
       </div>
   </>
 }
 
-export default function ProductPageClient({product,preview,onBack,related}:{product:Product;related?:Recommendation[];onBack?:()=>void;preview?:Preview}) {
+export default function ProductPageClient({product,preview,onBack,related,gallery}:{gallery?:GalleryLink;product:Product;related?:Recommendation[];onBack?:()=>void;preview?:Preview}) {
   useRememberBook(preview?undefined:product.id);
   const [qty,setQty]=useState(1);
   const [activeImg,setActiveImg]=useState(0);
@@ -173,7 +177,7 @@ export default function ProductPageClient({product,preview,onBack,related}:{prod
         {preview||onBack?<button onClick={preview?.back||onBack}>← Volver a resultados</button>:<a href="/catalogo">← Catálogo</a>}
       </div>
       <h2>Sobre esta <em>edición</em></h2>
-      <EditionConversation key={selectedVariant?.id||product.id} product={product} variant={selectedVariant?.id}/>
+      <EditionConversation initialGallery={gallery} key={selectedVariant?.id||product.id} product={product} variant={selectedVariant?.id}/>
       <Recommendations key={product.id} id={product.id} initial={related}/>
     </aside>
     <article>
@@ -228,7 +232,7 @@ export default function ProductPageClient({product,preview,onBack,related}:{prod
   if(preview||onBack)return panels;
   return <><div className="jarvis">
     <header><a className="edition-home" href="/"><img width="165" src="/logo.webp" alt="La Tienda de Comics"/></a>
-      <div><a href="/mis-pedidos">Mis pedidos</a><button className="j-dark" onClick={()=>router.push('/checkout')}>Carrito ({totalItems})</button></div>
+      <div><a href="/blog" className="gallery-nav">Galerías</a><a href="/mis-pedidos">Mis pedidos</a><button className="j-dark" onClick={()=>router.push('/checkout')}>Carrito ({totalItems})</button></div>
     </header>
     {panels}
   </div><StoreFooter/></>

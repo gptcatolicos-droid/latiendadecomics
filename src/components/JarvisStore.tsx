@@ -18,7 +18,9 @@ const greetings = [
   ["¿Qué superhéroe", "te gusta?"],
   ["¿Qué edición", "buscas hoy?"],
 ];
-type Message = { role: "assistant" | "user"; content: string };
+import GallerySuggestion from '@/components/GallerySuggestion';
+import type {GalleryLink} from '@/lib/gallery-match';
+type Message = { role: "assistant" | "user"; content:string; gallery?:GalleryLink};
 function Cover({ src, title }: { src?: string; title: string }) {
   const [broken, setBroken] = useState(false);
   return src && !broken ? (
@@ -155,7 +157,7 @@ export default function ShopPage({ initial,live=false }: { initial: Book[];live?
       });
       const data = await r.json();
       if (!r.ok) throw Error();
-      setMessages([...conversation, { role: "assistant", content: data.text }]);
+      setMessages([...conversation, { role: "assistant", content: data.text, gallery:data.gallery }]);
       if(data.clarify)return;
       setTerm(data.term);
       setBooks(data.products);
@@ -179,7 +181,7 @@ export default function ShopPage({ initial,live=false }: { initial: Book[];live?
         {live&&<span hidden data-shop-event={JSON.stringify({event:'view_item_list',products:initial.map(({id,title,price_usd})=>({id,title,price_usd})),extra:{item_list_name:'Novedades'}})}/>}
         <a href={live?'/':'/jarvis'} className="edition-home" aria-label="Volver al inicio"><img width="165" src="/logo.webp" alt="La Tienda de Comics" /></a>
         <div>
-          <Link href="/mis-pedidos">Mis pedidos</Link>
+          <a href="/blog" className="gallery-nav">Galerías</a><Link href="/mis-pedidos">Mis pedidos</Link>
           {live?<Link href='/catalogo'>Catálogo</Link>:<Link href='/admin'>Admin</Link>}
           <button className="j-dark" onClick={() => {
             if(!bag&&detail)setFocusLine(items.find(i=>i.id===detail.id)?.line_id||detail.id);
@@ -256,7 +258,7 @@ export default function ShopPage({ initial,live=false }: { initial: Book[];live?
             {messages.map((m, i) => (
               <p key={i}>
                 <b>{m.role === "assistant" ? "Jarvis" : "Tú"}</b>
-                {m.content}
+                {m.content}<GallerySuggestion gallery={m.gallery}/>
               </p>
             ))}
             {busy && <p>Consultando el catálogo…</p>}

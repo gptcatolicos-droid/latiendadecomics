@@ -45,7 +45,7 @@ const DC_EXTENDED = [
   'Amanda Waller','Deadshot','Captain Boomerang','Enchantress','King Shark',
 ];
 
-export default function PersonajesClient() {
+export default function PersonajesClient({list}:{list:import('@/lib/galleries').Gallery[]}) {
   const [activeTab, setActiveTab] = useState<'marvel'|'dc'>('marvel');
   const [search, setSearch] = useState('');
 
@@ -78,7 +78,7 @@ export default function PersonajesClient() {
             <img src="/logo.webp" alt="La Tienda de Comics" style={{ height:36, objectFit:'contain' }} />
           </a>
           <div style={{ flex:1, display:'flex', gap:8 }}>
-            <a href="/blog" style={{ fontSize:12, fontWeight:600, color:'#fff', padding:'5px 10px', borderRadius:8, textDecoration:'none', background:'#0D0D0D', border:'1px solid rgba(255,255,255,.2)', whiteSpace:'nowrap' }}>Blog Portadas</a>
+            <a href="/blog" style={{ fontSize:12, fontWeight:600, color:'#fff', padding:'5px 10px', borderRadius:8, textDecoration:'none', background:'#0D0D0D', border:'1px solid rgba(255,255,255,.2)', whiteSpace:'nowrap' }}>Galerías</a>
             <a href="/comicsIA" style={{ fontSize:12, fontWeight:600, color:'#fff', padding:'5px 10px', borderRadius:8, textDecoration:'none', background:'#0D0D0D', border:'1px solid rgba(255,255,255,.2)', whiteSpace:'nowrap' }}>Comics IA</a>
           </div>
           <a href="/catalogo" style={{ fontSize:12, fontWeight:600, color:'#fff', padding:'5px 12px', borderRadius:8, textDecoration:'none', background:'#CC0000', whiteSpace:'nowrap' }}>Ver Catálogo</a>
@@ -185,20 +185,13 @@ export default function PersonajesClient() {
           <div style={{ position:'sticky', top:70 }}>
             <div style={{ background:'white', borderRadius:12, border:'1px solid #e5e7eb', padding:16, marginBottom:16 }}>
               <h3 style={{ fontSize:14, fontWeight:700, color:'#111', marginBottom:12 }}>Galerías de portadas</h3>
-              {[
-                {slug:'batman',title:'Batman'},
-                {slug:'amazing-spider-man',title:'Amazing Spider-Man'},
-                {slug:'x-men',title:'X-Men'},
-                {slug:'superman',title:'Superman'},
-                {slug:'avengers',title:'Avengers'},
-                {slug:'detective-comics',title:'Detective Comics'},
-              ].filter(g => activeTab==='marvel'
+              {list.filter(g => activeTab==='marvel'
                 ? ['amazing-spider-man','x-men','avengers'].includes(g.slug)
                 : ['batman','superman','detective-comics'].includes(g.slug)
               ).map(g => (
                 <a key={g.slug} href={`/blog/covers/${g.slug}`}
                   style={{ display:'flex', gap:10, alignItems:'center', marginBottom:10, textDecoration:'none', padding:'6px 0', borderBottom:'1px solid #f3f4f6' }}>
-                  <img src={`https://www.coverbrowser.com/image/${g.slug}/1-1.jpg`} alt={g.title}
+                  <img src={g.first_image_url} alt={g.title}
                     loading="lazy" referrerPolicy="no-referrer"
                     style={{ width:40, height:60, objectFit:'cover', borderRadius:5, background:'#eee', flexShrink:0 }} />
                   <div>

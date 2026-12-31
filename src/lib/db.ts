@@ -157,6 +157,8 @@ export async function ensureInit() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE(gallery_slug, issue_number)
     )`,
+    `ALTER TABLE cb_covers ADD COLUMN IF NOT EXISTS hidden BOOLEAN DEFAULT false`,
+    `ALTER TABLE cb_covers ADD COLUMN IF NOT EXISTS sort_order INTEGER DEFAULT 0`,
     `CREATE INDEX IF NOT EXISTS idx_cbc_gallery ON cb_covers(gallery_slug)`,
     `CREATE INDEX IF NOT EXISTS idx_cbc_issue ON cb_covers(gallery_slug, issue_number)`,
     // ── CHARACTERS ────────────────────────────────────────────────────────

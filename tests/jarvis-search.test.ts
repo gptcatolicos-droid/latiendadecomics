@@ -3,6 +3,7 @@ import {NextRequest} from 'next/server';
 import {answer} from '@/modules/catalog/answer';
 
 const {catalog,create}=vi.hoisted(()=>({catalog:vi.fn(),create:vi.fn()}));
+vi.mock('@/lib/db',()=>({ensureInit:async()=>{},query:async()=>({rows:[{slug:'amazing-spider-man',title:'Amazing Spider-Man'}]})}));
 vi.mock('@/modules/catalog/store',()=>({catalog,catalogCharacters:async()=>[]}));
 vi.mock('openai',()=>({default:class{chat={completions:{create}}}}));
 const book={id:'1',title:'Spider-Man Noir',universe:'Marvel',price_cop:145000,price_usd:35};
@@ -18,6 +19,7 @@ afterEach(()=>{vi.unstubAllEnvs();vi.clearAllMocks()});
 it('keeps available books even if the writer rejects the corrected name',async()=>{
  const r=await ask('spidermna');
  expect(r.products).toEqual([book]);
+ expect(r.gallery?.slug).toBe('amazing-spider-man');
  expect(r.text).toContain('Spider-Man');
  expect(catalog).toHaveBeenCalledWith('Spider-Man',30,'Marvel');
  expect(create.mock.calls.at(-1)?.[0].messages.at(-1).content).toBe('Spider-Man');
@@ -47,6 +49,7 @@ it('introduces the character and shows the catalog for a conversational request'
  const r=await ask('¿Tienes algo de spidermna?');
  expect(r.text).toMatch(/^Parece que buscas algo de Spider-Man\. Te muestro lo que tenemos\./);
  expect(r.products).toEqual([book]);
+ expect(r.gallery?.slug).toBe('amazing-spider-man');
 });
 it('does not promise results for an unavailable character',async()=>{
  catalog.mockResolvedValue([]);

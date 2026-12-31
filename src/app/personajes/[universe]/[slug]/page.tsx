@@ -45,10 +45,12 @@ export async function generateMetadata({ params }: { params: { universe: string;
   };
 }
 
-export default function CharacterPage({ params }: { params: { universe: string; slug: string } }) {
+import {galleries} from '@/lib/galleries'
+export default async function CharacterPage({ params }: { params: { universe: string; slug: string } }) {
   const char = getCharacterBySlug(params.slug);
   if (!char || char.universe !== params.universe) notFound();
 
+  const published=(await galleries()).filter(g=>char.relatedGalleries.includes(g.slug))
   const related = getRelatedCharacters(char, 8);
   const uniLabel = char.universe === 'marvel' ? 'Marvel Comics' : 'DC Comics';
   const uniBg = char.universe === 'marvel' ? '#CC0000' : '#0476D0';
@@ -156,13 +158,13 @@ export default function CharacterPage({ params }: { params: { universe: string; 
               </section>
 
               {/* Cover Galleries */}
-              {char.relatedGalleries.length > 0 && (
+              {published.length > 0 && (
                 <section style={{ marginBottom:28 }}>
                   <h2 style={{ fontFamily:'Oswald,sans-serif', fontSize:18, color:'#111', margin:'0 0 12px', letterSpacing:1 }}>📚 Galerías de Portadas</h2>
                   <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(120px,1fr))', gap:10 }}>
-                    {char.relatedGalleries.map(gs => (
+                    {published.map(({slug:gs,first_image_url}) => (
                       <a key={gs} href={`/blog/covers/${gs}`} className="gallery-link">
-                        <img src={`https://www.coverbrowser.com/image/${gs}/1-1.jpg`} alt={`${gs.replace(/-/g,' ')} portadas comics`}
+                        <img src={first_image_url} alt={`${gs.replace(/-/g,' ')} portadas comics`}
                           loading="lazy" referrerPolicy="no-referrer"
                           style={{ width:'100%', aspectRatio:'2/3', objectFit:'cover', display:'block', background:'#f3f4f6' }} />
                         <div style={{ padding:'6px 8px', fontSize:11, color:'#374151', textTransform:'capitalize', lineHeight:1.3 }}>

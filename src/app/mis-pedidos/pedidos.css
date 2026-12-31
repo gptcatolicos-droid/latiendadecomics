@@ -63,3 +63,7 @@
  .orders-panel form {margin-top:18px}
  .orders-panel input {padding:13px 14px}
 }
+@media(max-width:560px){
+ .orders-shop>header{flex-wrap:wrap;padding:10px 0}
+ .orders-shop header nav{flex-wrap:wrap;flex:1 0 min(100%,270px)}
+}

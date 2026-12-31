@@ -1,3 +1,4 @@
+import {galleries} from '@/lib/galleries'
 import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
@@ -60,7 +61,8 @@ const faqJsonLd = {
   })),
 };
 
-export default function DCPage() {
+export default async function DCPage() {
+  const series=(await galleries()).filter(g=>DC_SERIES.some(s=>s.slug===g.slug))
   return (
     <>
       <style>{`
@@ -78,7 +80,7 @@ export default function DCPage() {
         <nav style={{ background:'#0476D0', padding:'0 20px', height:52, display:'flex', alignItems:'center', gap:12, position:'sticky', top:0, zIndex:50 }}>
           <a href="/" style={{ flexShrink:0 }}><img src="/logo.webp" alt="La Tienda de Comics" style={{ height:30, objectFit:'contain' }} /></a>
           <span style={{ color:'rgba(255,255,255,.5)', fontSize:12 }}>›</span>
-          <a href="/blog" style={{ color:'rgba(255,255,255,.7)', fontSize:12, textDecoration:'none' }}>Blog</a>
+          <a href="/blog" style={{ color:'rgba(255,255,255,.7)', fontSize:12, textDecoration:'none' }}>Galerías</a>
           <span style={{ color:'rgba(255,255,255,.4)', fontSize:12 }}>›</span>
           <span style={{ color:'#fff', fontSize:12, fontWeight:700 }}>DC Comics</span>
           <a href="/catalogo?categoria=comics" style={{ marginLeft:'auto', background:'white', color:'#0476D0', borderRadius:6, padding:'5px 12px', fontSize:12, textDecoration:'none', fontWeight:700 }}>Comprar Comics →</a>
@@ -122,14 +124,14 @@ export default function DCPage() {
           <section style={{ marginBottom:40 }}>
             <h2 style={{ fontFamily:'Oswald, sans-serif', fontSize:24, color:'#111', margin:'0 0 16px' }}>📚 Series DC más importantes</h2>
             <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(150px, 1fr))', gap:10 }}>
-              {DC_SERIES.map(s => (
+              {series.map(s => (
                 <a key={s.slug} href={`/blog/covers/${s.slug}`} className="series-card">
-                  <img src={`https://www.coverbrowser.com/image/${s.slug}/1-1.jpg`} alt={`${s.title} comics Colombia`}
+                  <img src={s.first_image_url} alt={`${s.title} comics Colombia`}
                     referrerPolicy="no-referrer" loading="lazy"
                     style={{ width:'100%', aspectRatio:'2/3', objectFit:'cover', background:'#f3f4f6' }} />
                   <div style={{ padding:'8px 10px' }}>
                     <div style={{ fontSize:12, fontWeight:700, color:'#111' }}>{s.title}</div>
-                    <div style={{ fontSize:10, color:'#9ca3af' }}>{s.issues}</div>
+                    <div style={{ fontSize:10, color:'#9ca3af' }}>{s.total_issues} portadas</div>
                   </div>
                 </a>
               ))}

@@ -1,3 +1,4 @@
+import {suggestGallery} from '@/lib/galleries';
 import {candidates,selectBooks} from '@/modules/catalog/recommend';
 export const dynamic = 'force-dynamic';
 import { notFound } from 'next/navigation';
@@ -134,7 +135,7 @@ export default async function ProductPage({ params }: PageProps) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c') }} />
       {relatedJsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(relatedJsonLd).replace(/</g, '\\u003c') }} />}
       <span hidden data-shop-event={JSON.stringify({event:'view_item',products:[{id:product.id,title:product.title,price_usd:product.price_usd}]})}/>
-      <ProductPageClient product={product} related={related} />
+      <ProductPageClient gallery={await suggestGallery(product.title)} product={product} related={related} />
     </>
   );
 }

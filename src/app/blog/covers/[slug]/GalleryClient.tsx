@@ -6,10 +6,10 @@ import SiteNav from '@/components/SiteNav';
 interface Cover { n: number; url: string; alt?: string; }
 interface Props {
   slug: string; title: string; description: string;
-  covers: Cover[]; totalIssues?: number;
+  covers: Cover[]; external:boolean;
 }
 
-export default function GalleryClient({ slug, title, description, covers, totalIssues = 0 }: Props) {
+export default function GalleryClient({ slug, title, description, covers, external }: Props) {
   const [modal, setModal] = useState<{ url: string; n: number; idx: number } | null>(null);
 
   const openModal = (cover: Cover, idx: number) => setModal({ url: cover.url, n: cover.n, idx });
@@ -37,27 +37,27 @@ export default function GalleryClient({ slug, title, description, covers, totalI
         .nav-btn-red{font-size:12px;font-weight:600;color:#fff;padding:5px 12px;border-radius:8px;text-decoration:none;background:#CC0000;white-space:nowrap}
       `}</style>
 
-      <div style={{ minHeight:'100vh', background:'var(--site-bg,#F5F0E6)' }}>
+      <div style={{ minHeight:'100vh', background:'#F5F0E6' }}>
         {/* NAV */}
         <SiteNav activePage="blog" />
 
         <div style={{ maxWidth:1200, margin:'0 auto', padding:'24px 20px' }}>
           {/* Header */}
           <div style={{ display:'flex', gap:16, alignItems:'flex-start', marginBottom:24, flexWrap:'wrap' }}>
-            <img src={covers[0]?.url || `https://www.coverbrowser.com/image/${slug}/1-1.jpg`}
+            <img src={covers[0].url}
               alt={`${title} portada`} referrerPolicy="no-referrer"
               style={{ width:100, height:150, objectFit:'cover', borderRadius:10, border:'2px solid #CC0000', background:'#eee', flexShrink:0 }} />
-            <div style={{ paddingTop:4 }}>
-              <h1 style={{ fontSize:26, fontWeight:700, color:'#111', marginBottom:4 }}>{title}</h1>
+            <div style={{ paddingTop:4,flex:"1 1 240px" }}>
+              <h1 style={{ fontSize:26, fontWeight:700, color:'#111', marginBottom:4 }}>Portadas de {title}</h1>
               <p style={{ fontSize:13, color:'#888', marginBottom:12 }}>{description}</p>
               <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
                 <span style={{ background:'#f3f4f6', padding:'4px 12px', borderRadius:10, fontSize:12, color:'#374151' }}>
-                  {covers.length} portadas{totalIssues > covers.length ? ` de ${totalIssues}` : ''}
+                  {covers.length} portadas
                 </span>
-                <a href={`https://www.coverbrowser.com/covers/${slug}`} target="_blank" rel="noopener noreferrer"
+                {external && <a href={`https://www.coverbrowser.com/covers/${slug}`} target="_blank" rel="noopener noreferrer"
                   style={{ padding:'6px 14px', background:'white', border:'1px solid #e0e0e0', borderRadius:10, fontSize:13, color:'#444', textDecoration:'none', fontWeight:600 }}>
                   Ver en CoverBrowser ↗
-                </a>
+                </a>}
               </div>
               <p style={{ fontSize:12, color:'#aaa', marginTop:10 }}>Haz clic en cualquier portada para verla a tamaño completo</p>
             </div>
@@ -69,14 +69,14 @@ export default function GalleryClient({ slug, title, description, covers, totalI
               No hay portadas disponibles para esta galería aún.
             </div>
           ) : (
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(140px, 1fr))', gap:12 }}>
+            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(min(42%,140px), 1fr))', gap:12 }}>
               {covers.map((cover, idx) => (
                 <div key={cover.n} className="cover-thumb" onClick={() => openModal(cover, idx)}>
                   <div style={{ aspectRatio:'2/3', background:'#f5f5f5', overflow:'hidden', position:'relative' }}>
                     <span style={{ position:'absolute', top:6, left:6, background:'rgba(0,0,0,.7)', color:'#f59e0b', fontSize:9, fontWeight:700, padding:'2px 5px', borderRadius:4, zIndex:2 }}>
                       #{cover.n}
                     </span>
-                    <img src={cover.url} alt={cover.alt || `${title} #${cover.n}`}
+                    <img src={cover.url} alt={`Portada de ${title} #${cover.n}`}
                       loading="lazy" referrerPolicy="no-referrer"
                       style={{ width:'100%', height:'100%', objectFit:'cover' }} />
                   </div>
@@ -99,7 +99,7 @@ export default function GalleryClient({ slug, title, description, covers, totalI
             Preguntar a Jarvis
           </a>
           <a href="/catalogo" style={{ background:'#CC0000', color:'#fff', borderRadius:6, padding:'6px 12px', fontSize:12, textDecoration:'none', fontWeight:600 }}>Catálogo</a>
-          <a href="/blog" style={{ color:'rgba(255,255,255,.4)', fontSize:12, textDecoration:'none' }}>← Blog</a>
+          <a href="/blog" style={{ color:'rgba(255,255,255,.4)', fontSize:12, textDecoration:'none' }}>← Galerías</a>
         </div>
       </div>
 

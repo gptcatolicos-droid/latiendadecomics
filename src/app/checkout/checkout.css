@@ -55,3 +55,4 @@
  .purchase .field-grid label:nth-child(5),.purchase .field-grid label:nth-child(6) {grid-column:1/-1}
 }
 @media(max-width:420px){.purchase .field-grid {grid-template-columns:1fr}}
+.purchase header{flex-wrap:wrap}

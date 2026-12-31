@@ -49,6 +49,7 @@ export default async function ConfirmacionPage({ params, searchParams }: {
           <Link href="/" style={{ background: '#CC0000', color: 'white', padding: '12px 24px', borderRadius: 12, textDecoration: 'none', fontWeight: 700 }}>
             Volver al inicio
           </Link>
+        <p style={{marginTop:24}}><Link href="/blog">Galerías</Link></p>
         </div>
       </main>
     );
@@ -111,6 +112,7 @@ export default async function ConfirmacionPage({ params, searchParams }: {
         }}>
           {failed ? 'Intentar de nuevo →' : 'Seguir buscando →'}
         </Link>
+        <p style={{marginTop:24}}><Link href="/blog">Galerías</Link></p>
       </div>
     </main>
   );
