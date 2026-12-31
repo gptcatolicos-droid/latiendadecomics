@@ -15,6 +15,7 @@ jobs:
           persist-credentials: false
       - run: python3 scripts/verificar-tienda.py
   medicion:
+    if: ${{ !contains(github.event.head_commit.message, '[solo archivo]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
@@ -42,6 +43,7 @@ jobs:
           persist-credentials: false
       - run: python3 scripts/comprobar-jarvis.py
   correccion:
+    if: ${{ !contains(github.event.head_commit.message, '[solo archivo]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
@@ -51,6 +53,7 @@ jobs:
       - run: pip install playwright==1.52.0
       - run: python3 scripts/typo.py
   sugerencias:
+    if: ${{ !contains(github.event.head_commit.message, '[solo archivo]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
@@ -59,7 +62,16 @@ jobs:
           persist-credentials: false
       - run: pip install playwright==1.52.0
       - run: python3 scripts/related.py
+  archivo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/check-archive.py
   galerias:
+    if: ${{ !contains(github.event.head_commit.message, '[solo archivo]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -69,6 +81,7 @@ jobs:
       - run: pip install playwright==1.52.0
       - run: python3 scripts/galerias.py
   entrega:
+    if: ${{ !contains(github.event.head_commit.message, '[solo archivo]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
@@ -78,6 +91,7 @@ jobs:
       - run: pip install playwright==1.52.0
       - run: python3 scripts/entrega.py
   portada:
+    if: ${{ !contains(github.event.head_commit.message, '[solo archivo]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
@@ -87,6 +101,7 @@ jobs:
       - run: python3 scripts/confirmar-dominios.py
       - run: python3 scripts/home-seo.py
   ficha:
+    if: ${{ !contains(github.event.head_commit.message, '[solo archivo]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
