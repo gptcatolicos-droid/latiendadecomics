@@ -243,7 +243,7 @@ export default function Checkout({pricing,demo,preview}:{pricing:Pricing;demo?:L
         {summary.discount>0&&<div className="amount"><span>Descuento</span>−{pesos(summary.discount)}</div>}
         <div className="amount grand"><strong>Total</strong><strong><small>COP</small> {pesos(totalCop)}</strong></div>
         <button type="submit" className="pay" disabled={loading||belowMin||totalCop<=0}>{loading?'Procesando…':testing?'Probar compra':'Comprar'}</button>
-        <p className="method">Pago seguro con <strong>Mercado Pago</strong> en pesos colombianos. {process.env.NEXT_PUBLIC_MP_STORE_BRANDED!=='true'&&<>En la pantalla de pago puede aparecer <strong>MixingMusic</strong>. Verifica que el detalle diga La Tienda de Comics y coincida con tu total.</>}</p>
+        <p className="method">Pago seguro con <strong>Mercado Pago</strong> en pesos colombianos.</p>
         {error&&<p role="alert">{error}</p>}
         {notice&&<p role="status">{notice}</p>}
       </aside>
