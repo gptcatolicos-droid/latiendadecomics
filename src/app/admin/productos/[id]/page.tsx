@@ -1,4 +1,5 @@
 'use client';
+import {dateError,invalidLaunchDate,launchDate} from '@/lib/launch-date';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 
@@ -33,6 +34,7 @@ export default function ProductEditorPage() {
   const [keywords,setKeywords]=useState('');
   const [aiLoading, setAiLoading] = useState('');
   const [exchangeRate, setExchangeRate] = useState(4100);
+  const dateRef=useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   // Facebook posting
   const [fbPosting, setFbPosting] = useState(false);
@@ -87,6 +89,11 @@ export default function ProductEditorPage() {
   const installment6 = finalCop > 0 ? Math.round(finalCop / 6) : 0;
 
   async function save() {
+    if(invalidLaunchDate(form.preventa_launch_date) || dateRef.current?.validity.badInput){
+      alert(dateError);
+      dateRef.current?.focus();
+      return;
+    }
     if(uploading){alert("Espera a que terminen de subir las fotos.");return}
     if(form.status==='published'&&!(finalCop>0&&finalUsd>0)){alert('Revisa el precio de venta');return}
     setSaving(true); setSaved(false);
@@ -302,8 +309,11 @@ export default function ProductEditorPage() {
                   <input type="number" step="5" min="10" max="100" value={form.preventa_percent} onChange={e => setForm((f: any) => ({ ...f, preventa_percent: parseInt(e.target.value) || 25 }))} style={S} />
                 </div>
                 <div>
-                  <label style={L}>Fecha de lanzamiento</label>
-                  <input type="date" {...inp('preventa_launch_date')} style={S} />
+                  <label htmlFor="launch-date" style={L}>Fecha de lanzamiento</label>
+                  <input id="launch-date" ref={dateRef} type="date" min="1000-01-01" max="9999-12-31" {...inp('preventa_launch_date')} style={S} />
+                  <small aria-live="polite" style={{color:invalidLaunchDate(form.preventa_launch_date)?'#b00015':'#444'}}>
+                    {invalidLaunchDate(form.preventa_launch_date)?dateError:launchDate(form.preventa_launch_date)}
+                  </small>
                 </div>
               </div>
               {finalCop > 0 && (

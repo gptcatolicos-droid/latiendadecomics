@@ -1,3 +1,4 @@
+import {launchDate} from '@/lib/launch-date'
 type Conditions = {
   delivery_type?: string
   preventa_enabled?: boolean
@@ -7,7 +8,7 @@ type Conditions = {
 
 export function delivery(p: Conditions) {
   const ranges: Record<string,string> = {immediate:'2–4', standard:'6–10','3-8':'3–8','8-15':'8–15','15-30':'15–30'}
-  const date = p.preventa_launch_date?.slice(0,10).split('-').reverse().join('/')
+  const date = launchDate(p.preventa_launch_date)
   return (ranges[p.delivery_type || 'standard'] || '6–10') + ' días hábiles' +
     (p.preventa_enabled ? ' desde el lanzamiento' + (date ? ' (' + date + ')' : '') : '')
 }

@@ -1,4 +1,5 @@
 'use client';
+import {launchDate} from '@/lib/launch-date';
 import { useState } from 'react';
 import { useCart } from '@/hooks/useCart';
 import { useRouter } from 'next/navigation';
@@ -6,6 +7,7 @@ import toast from 'react-hot-toast';
 import type { Product } from '@/types';
 
 export default function ProductBuyBox({ product }: { product: Product }) {
+  const date=launchDate(product.preventa_launch_date);
   const [qty, setQty] = useState(1);
   const [usePreventa, setUsePreventa] = useState(false);
   const { addItem } = useCart();
@@ -62,7 +64,7 @@ export default function ProductBuyBox({ product }: { product: Product }) {
               <p className="text-sm font-semibold text-orange-800">📦 Opción de Preventa disponible</p>
               <p className="text-xs text-orange-600 mt-1 leading-relaxed">
                 Paga solo el {product.preventa_percent}% hoy y el resto cuando llegue el producto.
-                {product.preventa_launch_date && ` Lanzamiento: ${new Date(product.preventa_launch_date).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' })}.`}
+                {date && ` Lanzamiento: ${date}.`}
               </p>
             </div>
             <label className="flex items-center gap-2 cursor-pointer flex-shrink-0">

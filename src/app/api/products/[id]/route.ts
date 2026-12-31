@@ -1,3 +1,4 @@
+import {invalidLaunchDate,dateError} from '@/lib/launch-date';
 import {preparePesoPrice} from '@/lib/pesoPrice';
 import {isUniverse,supplierFromUrl,merchandise} from '@/lib/universes';
 import { NextRequest, NextResponse } from 'next/server';
@@ -24,6 +25,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   if (auth) return auth;
   await ensureInit();
   const body = await req.json();
+  if (invalidLaunchDate(body.preventa_launch_date)) return NextResponse.json({error:dateError},{status:422});
   const invalid = await preparePesoPrice(body,false);
   if (invalid) return NextResponse.json({error:invalid},{status:422});
 

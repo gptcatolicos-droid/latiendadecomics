@@ -1,3 +1,4 @@
+import {invalidLaunchDate,dateError} from '@/lib/launch-date';
 import {preparePesoPrice} from '@/lib/pesoPrice';
 import {detectUniverse,isUniverse,supplierFromUrl,merchandise} from '@/lib/universes';
 import { NextRequest, NextResponse } from 'next/server';
@@ -78,6 +79,7 @@ export async function POST(req: NextRequest) {
   await ensureInit();
 
   const body = await req.json();
+  if (invalidLaunchDate(body.preventa_launch_date)) return NextResponse.json({error:dateError},{status:422});
   const invalid = await preparePesoPrice(body,true);
   if (invalid) return NextResponse.json({error:invalid},{status:422});
   const universe=body.universe==='Revisar'?null:body.universe||detectUniverse([body.title,body.publisher,body.franchise].join(' '));
