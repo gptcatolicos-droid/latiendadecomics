@@ -28,9 +28,23 @@ with sync_playwright() as pw:
  p.wait_for_selector('.pay')
  for name,v in [('email','test@example.com'),('name','Prueba Prueba'),('address-level2','Bogotá'),('street-address','Calle 123')]:
   p.locator('[autocomplete="'+name+'"]').fill(v)
+ tel=p.locator('input[autocomplete=tel]')
+ assert tel.is_visible() and tel.is_enabled() and tel.get_attribute('required') is not None
+ for width in [320,390,1360]:
+  p.set_viewport_size({'width':width,'height':820})
+  assert p.evaluate('document.documentElement.scrollWidth')<=width
+  assert tel.bounding_box()['width']>140
+ p.locator('.pay').click()
+ assert not calls
+ tel.fill('palacio')
+ p.locator('.pay').click()
+ assert not calls and tel.get_attribute('aria-invalid')=='true'
+ tel.fill('300 123 4567')
  p.locator('.pay').click()
  p.wait_for_url('https://www.mercadopago.com.co/**')
  assert len(calls)==1
+ assert calls[0]['customer']['phone']=='+573001234567'
+ print('::notice::Celular verificado en 320, 390 y 1360. Vacío y texto bloqueados, número normalizado. Sin pedido real.')
  print('::notice::Paso de prueba al proveedor interceptado',calls[0]['expected_cop'],'COP')
  p.goto(root+'/',wait_until='domcontentloaded')
  p.wait_for_selector('.jarvis .j-books h3 a',timeout=12000)
@@ -59,6 +73,8 @@ with sync_playwright() as pw:
  p.wait_for_url('**/checkout')
  p.wait_for_selector('.cart-line')
  assert len(calls)==1
+ assert calls[0]['customer']['phone']=='+573001234567'
+ print('::notice::Celular verificado en 320, 390 y 1360. Vacío y texto bloqueados, número normalizado. Sin pedido real.')
  print('::notice::Carrito compartido y checkout real accesible sin enviar pedidos')
  p.goto(root+'/',wait_until='domcontentloaded')
  p.wait_for_selector('.j-books')
