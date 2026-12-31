@@ -1,3 +1,4 @@
+import {editorialModel} from '@/lib/openai-models';
 import { NextRequest } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
 import { consumeRateLimit, requestClientKey } from '@/infrastructure/rate-limit/memory';
@@ -30,7 +31,7 @@ export async function POST(req:NextRequest){
   const {field,...facts}=input.data;
   try {
     const result=await new OpenAI({timeout:35000,maxRetries:0}).chat.completions.create({
-      model:process.env.OPENAI_MODEL || 'gpt-4o',
+      model:editorialModel,
       response_format:{type:'json_schema',json_schema:{name:'ficha',strict:true,schema:{
         type:'object',additionalProperties:false,required:[...fields,'universe'],
         properties:{universe:{type:'string',enum:['DC','Marvel','Revisar']},...Object.fromEntries(fields.map(k=>[k,k==='tags'||k==='seo_keywords'?{type:'array',items:{type:'string'}}:{type:'string'}]))}

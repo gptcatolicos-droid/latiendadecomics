@@ -269,7 +269,7 @@ export default function HomeClient() {
                     <button className="see-more-btn">Ver más resultados →</button>
                     <p className="ai-stamp">
                       <span className="ai-dot" />
-                      GPT-4o + Claude · Buscado en tiempo real
+                      OpenAI + Claude · Buscado en tiempo real
                     </p>
                   </div>
                 )}

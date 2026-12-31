@@ -1,3 +1,4 @@
+import {chatModel} from '@/lib/openai-models';
 import { NextRequest, NextResponse } from 'next/server';
 import OpenAI from 'openai';
 import { query, ensureInit } from '@/lib/db';
@@ -142,10 +143,9 @@ export async function POST(req: NextRequest) {
     if (!messages?.length) return NextResponse.json({ text: '', products: [] });
 
     const completion = await getOpenAI().chat.completions.create({
-      model: 'gpt-4o',
+      model: chatModel,
       messages: [{ role: 'system', content: SYSTEM }, ...messages],
-      max_tokens: 150,
-      temperature: 0.4,
+      max_completion_tokens: 150,
     });
 
     const raw = completion.choices[0]?.message?.content?.trim() || '';

@@ -1,3 +1,4 @@
+import {chatModel} from '@/lib/openai-models';
 import OpenAI from 'openai';
 import Anthropic from '@anthropic-ai/sdk';
 
@@ -70,7 +71,7 @@ Cuando el cliente mencione un producto o personaje:
 Respuestas cortas y directas. Máximo 3 oraciones antes de mostrar resultados.
 No inventes precios ni disponibilidad — eso lo maneja el sistema de búsqueda.`;
 
-// ── GPT-4o STREAMING CHAT ─────────────────────
+// ── OpenAI STREAMING CHAT ─────────────────────
 // Fast conversational response while search runs in parallel
 export async function* streamChatResponse(
   message: string,
@@ -86,10 +87,9 @@ export async function* streamChatResponse(
   ];
 
   const stream = await getOpenAI().chat.completions.create({
-    model: 'gpt-4o',
+    model: chatModel,
     messages,
-    max_tokens: 200,
-    temperature: 0.7,
+    max_completion_tokens: 200,
     stream: true,
   });
 

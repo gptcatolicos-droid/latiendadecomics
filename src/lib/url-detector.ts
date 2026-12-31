@@ -145,7 +145,7 @@ export async function verifyAmazonProduct(asin: string): Promise<{
       browseNodes.some((n: any) => n.Id === node)
     );
 
-    // If not clearly categorized, use GPT-4o to verify by title
+    // If not clearly categorized, use OpenAI to verify by title
     if (!isAllowed) {
       const { verifyProductByTitle } = await import('./openai');
       const aiVerdict = await verifyProductByTitle(title);
@@ -187,7 +187,7 @@ export async function verifyAmazonProduct(asin: string): Promise<{
   }
 }
 
-// ── VERIFY PRODUCT TITLE WITH GPT-4o ─────────
+// ── VERIFY PRODUCT TITLE WITH OpenAI ─────────
 // (used as fallback when Amazon category is ambiguous)
 export async function verifyTitleWithAI(title: string): Promise<{ allowed: boolean; reason?: string }> {
   const titleLower = title.toLowerCase();

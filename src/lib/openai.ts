@@ -1,3 +1,4 @@
+import {chatModel} from '@/lib/openai-models';
 import OpenAI from 'openai';
 import { ALLOWED_FRANCHISES, BLOCKED_KEYWORDS, MAX_PRICE_USD } from './catalog-rules';
 
@@ -84,7 +85,7 @@ export async function detectIntent(message: string): Promise<SearchIntent> {
   return { shouldSearch: false, query: '', category, isAllowed: true };
 }
 
-// ── CHAT WITH GPT-4o ─────────────────────────
+// ── CHAT WITH OpenAI ─────────────────────────
 export async function chatWithGPT(
   messages: ChatMessage[],
   hasProducts: boolean = false
@@ -94,13 +95,12 @@ export async function chatWithGPT(
     : '';
 
   const response = await getOpenAI().chat.completions.create({
-    model: 'gpt-4o',
+    model: chatModel,
     messages: [
       { role: 'system', content: SYSTEM_PROMPT + systemExtra },
       ...messages,
     ],
-    max_tokens: 300,
-    temperature: 0.7,
+    max_completion_tokens: 300,
   });
 
   return response.choices[0]?.message?.content || 'Lo siento, hubo un error. Intenta de nuevo.';
@@ -117,13 +117,12 @@ export async function streamChatWithGPT(
     : '';
 
   const stream = await getOpenAI().chat.completions.create({
-    model: 'gpt-4o',
+    model: chatModel,
     messages: [
       { role: 'system', content: SYSTEM_PROMPT + systemExtra },
       ...messages,
     ],
-    max_tokens: 300,
-    temperature: 0.7,
+    max_completion_tokens: 300,
     stream: true,
   });
 
@@ -137,7 +136,7 @@ export async function streamChatWithGPT(
 export async function verifyProductByTitle(title: string): Promise<{ allowed: boolean; reason?: string }> {
   try {
     const response = await getOpenAI().chat.completions.create({
-      model: 'gpt-4o',
+      model: chatModel,
       messages: [{
         role: 'user',
         content: `¿Es este producto un cómic, manga, figura coleccionable, Funko Pop, juguete de DC/Marvel/Star Wars/Anime, o libro de historietas?
@@ -149,8 +148,7 @@ Responde SOLO con JSON: {"allowed": true/false, "reason": "explicación corta si
 Permitido: cómics DC/Marvel, manga, figuras Iron Studios/McFarlane, Funko Pop, Star Wars figuras, libros de historietas.
 NO permitido: electrónicos, ropa, comida, cocina, tecnología, videojuegos no relacionados con comics, zapatos, muebles.`,
       }],
-      max_tokens: 100,
-      temperature: 0,
+      max_completion_tokens: 100,
     });
 
     const text = response.choices[0]?.message?.content || '{"allowed":false}';
