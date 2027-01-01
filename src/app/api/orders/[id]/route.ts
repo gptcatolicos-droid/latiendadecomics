@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { query, ensureInit } from '@/lib/db';
+import { query, ensureInit, withTransaction } from '@/lib/db';
 import { getAdminSessionFromRequest, requireAdmin } from '@/lib/auth';
-import { sendTrackingNotification } from '@/lib/email';
 import { parseOrder } from '@/modules/orders/mapper';
 import { hashPublicToken } from '@/modules/orders/service';
 import { z } from 'zod';
@@ -26,7 +25,11 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     : await query('SELECT * FROM orders WHERE id = $1 AND public_token_hash = $2', [params.id, hashPublicToken(token!)]);
   if (!r.rows.length) return NextResponse.json({ success: false, error: 'Pedido no encontrado' }, { status: 404 });
   const order = await parseOrder(r.rows[0]);
-  if (isAdmin) return NextResponse.json({ success: true, data: order }, { headers: { 'Cache-Control': 'no-store' } });
+  if (isAdmin) {
+    const emails = await query(`SELECT kind, status, last_error, created_at, accepted_at
+      FROM transactional_email_outbox WHERE order_id=$1 ORDER BY id DESC LIMIT 20`, [order.id]);
+    return NextResponse.json({ success: true, data: { ...order, email_notifications: emails.rows } }, { headers: { 'Cache-Control': 'no-store' } });
+  }
 
   return NextResponse.json({
     success: true,
@@ -61,7 +64,8 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   }
   const { status, tracking_number, tracking_carrier, notes } = parsed.data;
 
-  const r = await query('SELECT * FROM orders WHERE id = $1', [params.id]);
+  return withTransaction(async client => {
+  const r = await client.query('SELECT * FROM orders WHERE id = $1 FOR UPDATE', [params.id]);
   if (!r.rows.length) return NextResponse.json({ success: false, error: 'Pedido no encontrado' }, { status: 404 });
 
   const updates: string[] = ['updated_at = NOW()'];
@@ -71,28 +75,29 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   if (status) { updates.push(`status = $${idx++}`); vals.push(status); }
   if (notes !== undefined) { updates.push(`notes = $${idx++}`); vals.push(notes); }
 
-  let shouldSendTracking = false;
-  if (tracking_number && (tracking_number !== r.rows[0].tracking_number || (tracking_carrier && tracking_carrier !== r.rows[0].tracking_carrier) || !r.rows[0].tracking_notified_at)) {
-    updates.push(`tracking_number = $${idx++}`, `tracking_carrier = $${idx++}`, `tracking_notified_at = NULL`);
-    vals.push(tracking_number, tracking_carrier || 'USPS');
-    shouldSendTracking = true;
-    if (!status && tracking_number !== r.rows[0].tracking_number) { updates.push(`status = $${idx++}`); vals.push('shipped'); }
-  }
-
-  await query(`UPDATE orders SET ${updates.join(', ')} WHERE id = $${idx}`, [...vals, params.id]);
-
-  if (shouldSendTracking) {
-    const updated = await query('SELECT * FROM orders WHERE id = $1', [params.id]);
-    const order = await parseOrder(updated.rows[0]);
-    try {
-      const result=await sendTrackingNotification(order);
-      if (!result.data?.id || result.error) throw new Error('mail');
-      await query('UPDATE orders SET tracking_notified_at=NOW() WHERE id=$1 AND tracking_number=$2 AND tracking_carrier=$3',[params.id,tracking_number,tracking_carrier || 'USPS']);
-      return NextResponse.json({success:true,notified:true});
-    } catch {
-      return NextResponse.json({success:true,notified:false});
+  if (tracking_number) {
+    const carrier = tracking_carrier || r.rows[0].tracking_carrier || 'USPS';
+    if (tracking_number !== r.rows[0].tracking_number || carrier !== r.rows[0].tracking_carrier) {
+      updates.push(`tracking_number = $${idx++}`, `tracking_carrier = $${idx++}`, 'tracking_notified_at = NULL');
+      vals.push(tracking_number, carrier);
+    }
+    if (!status && r.rows[0].status !== 'shipped' && r.rows[0].status !== 'delivered') {
+      updates.push(`status = $${idx++}`); vals.push('shipped');
     }
   }
-
+  await client.query(`UPDATE orders SET ${updates.join(', ')} WHERE id = $${idx}`, [...vals, params.id]);
+  if (tracking_number) {
+    // An explicit save can queue a historical, unnotified guide, but not a bulk backfill.
+    await client.query(`INSERT INTO transactional_email_outbox (order_id,event_key,kind,tracking_number,tracking_carrier)
+      SELECT id,'shipped/'||id||'/'||md5(jsonb_build_array(tracking_number,tracking_carrier)::text),'shipped',tracking_number,tracking_carrier
+      FROM orders WHERE id=$1 AND payment_status='approved' AND status='shipped'
+        AND NULLIF(BTRIM(tracking_number),'') IS NOT NULL AND tracking_notified_at IS NULL
+      ON CONFLICT(event_key) DO NOTHING`, [params.id]);
+    const email = await client.query(`SELECT m.status FROM transactional_email_outbox m JOIN orders o ON o.id=m.order_id
+      WHERE m.order_id=$1 AND m.kind='shipped' AND m.tracking_number IS NOT DISTINCT FROM o.tracking_number
+        AND m.tracking_carrier IS NOT DISTINCT FROM o.tracking_carrier ORDER BY m.id DESC LIMIT 1`, [params.id]);
+    return NextResponse.json({success:true,email_status:email.rows[0]?.status || 'not_queued'});
+  }
   return NextResponse.json({ success: true });
+  });
 }

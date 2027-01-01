@@ -22,7 +22,7 @@ export default function OrderDetailPage() {
   const router = useRouter();
   const [order, setOrder] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [notice,setNotice]=useState('La guía se mostrará en Mis pedidos. También intentaremos avisar al cliente por correo.');
+  const [notice,setNotice]=useState('La guía se mostrará en Mis pedidos. Si el pago está confirmado, se programará el aviso por correo.');
   const [tracking, setTracking] = useState('');
   const [carrier, setCarrier] = useState('USPS');
   const [saving, setSaving] = useState(false);
@@ -36,12 +36,15 @@ export default function OrderDetailPage() {
   }, [params.id]);
 
   const updateStatus = async (status: string) => {
-    await fetch(`/api/orders/${params.id}`, {
+    const updated = await fetch(`/api/orders/${params.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status }),
     });
-    setOrder((o: any) => ({ ...o, status }));
+    if (!updated.ok) { alert('No se pudo actualizar el pedido'); return; }
+    const refreshed = await fetch(`/api/orders/${params.id}`).then(r => r.json()).catch(() => null);
+    if (refreshed?.success) setOrder(refreshed.data);
+    else setOrder((o: any) => ({ ...o, status }));
   };
 
   const saveTracking = async () => {
@@ -54,8 +57,10 @@ export default function OrderDetailPage() {
     });
     setSaving(false); if(!result.ok){alert('No se pudo guardar la guía');return}setSaved(true);
     const data=await result.json();
-    setNotice(data.notified===false?'Guía guardada. El correo no se envió. Puedes reintentar con la misma guía.':data.notified?'Guía guardada y correo aceptado para envío.':'Esta guía ya se había notificado.');
-    setOrder((o: any) => ({ ...o, tracking_number: tracking, tracking_carrier: carrier, status: 'shipped' }));
+    const emailStatus = data.email_status;
+    setNotice(emailStatus==='accepted'?'Guía guardada. Correo aceptado por Resend.':emailStatus==='pending'||emailStatus==='sending'?'Guía guardada. Aviso en cola de envío automático.':emailStatus==='failed'?'Guía guardada. El aviso requiere revisión en el historial de correo.':'Guía guardada. No hay aviso de correo programado.');
+    const refreshed = await fetch(`/api/orders/${params.id}`).then(r => r.json()).catch(() => null);
+    if (refreshed?.success) setOrder(refreshed.data);
     setTimeout(() => setSaved(false), 2000);
   };
 
@@ -71,6 +76,18 @@ export default function OrderDetailPage() {
   const whatsapp=whatsappLink(order.customer?.phone,order.shipping_address?.country_code || order.customer?.country || 'CO');
   return (
     <div style={{ padding: 32 }}>
+      {order.email_notifications?.length > 0 && (
+        <div style={{border:'1px solid #ddd',borderRadius:12,padding:16,marginBottom:20}}>
+          <h2 style={{fontSize:15,fontWeight:700,marginBottom:8}}>Correos transaccionales</h2>
+          <p style={{fontSize:12,color:'#666'}}>Aceptado por el proveedor no equivale a entrega confirmada. Actualiza la página para ver nuevos estados.</p>
+          {order.email_notifications.map((mail: any, index: number) => (
+            <div key={index} style={{display:'flex',justifyContent:'space-between',gap:12,padding:'6px 0',fontSize:13}}>
+              <span>{({payment_confirmed:'Pago confirmado',admin_paid:'Alerta de venta',shipped:'Despacho',delivered:'Entrega'} as Record<string,string>)[mail.kind] || mail.kind}</span>
+              <span>{({pending:'En cola',sending:'Enviando',accepted:'Aceptado por proveedor',failed:'Requiere revisión',skipped:'Omitido'} as Record<string,string>)[mail.status] || mail.status}{mail.status==='failed' && mail.last_error ? ' · '+mail.last_error : ''}</span>
+            </div>
+          ))}
+        </div>
+      )}
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
         <div>

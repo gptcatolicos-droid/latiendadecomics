@@ -126,12 +126,12 @@ export async function applyMercadoPagoPayment(payment: VerifiedPayment, eventId:
         `UPDATE payment_webhook_events SET status = 'ignored', error = 'order_not_found', processed_at = NOW() WHERE id = $1`,
         [eventId]
       );
-      return { order: null, sendConfirmation: false };
+      return { order: null };
     }
 
     if (order.checkout_provider && order.checkout_provider !== (payment.provider || 'mercadopago')) {
       await client.query("UPDATE payment_webhook_events SET status='ignored',processed_at=NOW() WHERE id=$1",[eventId]);
-      return {order:null,sendConfirmation:false};
+      return {order:null};
     }
     if (!paymentMatchesOrder(payment, order)) {
       await recordTransaction(client, payment, order.id, 'needs_review');
@@ -143,12 +143,11 @@ export async function applyMercadoPagoPayment(payment: VerifiedPayment, eventId:
         `UPDATE payment_webhook_events SET status = 'ignored', error = 'payment_mismatch', processed_at = NOW() WHERE id = $1`,
         [eventId]
       );
-      return { order, sendConfirmation: false };
+      return { order };
     }
 
     const paymentId = String(payment.id);
     const method = payment.payment_type_id || payment.provider || 'mercadopago';
-    let sendConfirmation = false;
     let paymentCompleted = false;
 
     if (payment.status === 'approved') {
@@ -161,23 +160,15 @@ export async function applyMercadoPagoPayment(payment: VerifiedPayment, eventId:
             [order.id, paymentId, method]
           );
         } else {
-          sendConfirmation = !order.confirmation_sent_at;
           await client.query(
             `UPDATE orders SET status = 'processing', payment_status = 'approved', inventory_status = 'committed',
              payment_id = $2, payment_method = $3,
-             confirmation_sent_at = COALESCE(confirmation_sent_at, NOW()), updated_at = NOW()
+             updated_at = NOW()
              WHERE id = $1`,
             [order.id, paymentId, method]
           );
           paymentCompleted = true;
         }
-      } else {
-        const claimed = await client.query(
-          `UPDATE orders SET confirmation_sent_at = NOW(), updated_at = NOW()
-           WHERE id = $1 AND confirmation_sent_at IS NULL RETURNING id`,
-          [order.id]
-        );
-        sendConfirmation = Boolean(claimed.rowCount);
       }
     } else if (payment.status === 'rejected' || payment.status === 'cancelled') {
       if (order.payment_status !== 'approved') {
@@ -218,6 +209,6 @@ export async function applyMercadoPagoPayment(payment: VerifiedPayment, eventId:
       [eventId]
     );
     const updated = await client.query('SELECT * FROM orders WHERE id = $1', [order.id]);
-    return { order: updated.rows[0], sendConfirmation };
+    return { order: updated.rows[0] };
   });
 }
